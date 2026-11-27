@@ -1,7 +1,10 @@
 """Startet die Oberfläche offscreen mit Beispieldaten und speichert Screenshots.
 
-Aufruf:  QT_QPA_PLATFORM=offscreen python3 tests/ui_screenshot.py <ausgabeordner> [sprache, z. B. de] [gnome-light|gnome-dark]
-Der dritte Wert zeigt die Farben, die HydraDL außerhalb von KDE Plasma nutzt (hydradl/ui/desktop.py).
+Aufruf:  QT_QPA_PLATFORM=offscreen python3 tests/ui_screenshot.py <ausgabeordner> [sprache, z. B. de]
+             [gnome-light|gnome-dark|breeze-light|breeze-dark]
+Der dritte Wert zeigt die Farben, die HydraDL außerhalb von KDE Plasma nutzt (hydradl/ui/desktop.py), oder die
+Plasma-Farbschemata Breeze Hell/Dunkel. Fenstergröße über HYDRADL_SHOT_SIZE (Standard 1400x800).
+README-Bilder in docs/:  LC_ALL=en_US.UTF-8 QT_SCALE_FACTOR=2 HYDRADL_SHOT_SIZE=1280x540 … en breeze-light|breeze-dark
 Nutzt ein temporäres XDG-Profil, das echte Profil bleibt unberührt. Kontoprüfungen und Entpacken sind
 abgeschaltet, es gibt also keinen Netzverkehr.
 """
@@ -16,6 +19,7 @@ from pathlib import Path
 out = Path(sys.argv[1] if len(sys.argv) > 1 else "/tmp/hydradl-shots")
 language = sys.argv[2] if len(sys.argv) > 2 else "en"
 desktop_mode = sys.argv[3] if len(sys.argv) > 3 else ""
+WIDTH, HEIGHT = (int(v) for v in os.environ.get("HYDRADL_SHOT_SIZE", "1400x800").split("x"))
 out.mkdir(parents=True, exist_ok=True)
 profile = Path(tempfile.mkdtemp(prefix="hydradl-profile-"))
 for var in ("XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_STATE_HOME"):
@@ -139,7 +143,14 @@ app = QApplication(sys.argv[:1])
 if desktop_mode:
     from hydradl.ui.desktop import DesktopIntegration
 
-    desktop = DesktopIntegration(app, desktop="GNOME", dark=desktop_mode.endswith("dark"))
+    dark = desktop_mode.endswith("dark")
+    desktop = DesktopIntegration(app, desktop="GNOME", dark=dark)  # Symbole, Alt-Kürzel, Farbschema
+    if desktop_mode.startswith("breeze"):
+        from hydradl.ui.desktop import SCHEME_PROPERTY, palette_from_scheme
+
+        scheme = Path("/usr/share/color-schemes") / ("BreezeDark.colors" if dark else "BreezeLight.colors")
+        app.setProperty(SCHEME_PROPERTY, str(scheme))
+        app.setPalette(palette_from_scheme(scheme))
 translations = Translations()
 translations.apply(language)
 for acc in store.all():
@@ -149,8 +160,19 @@ settings = Settings(download_dir=str(profile / "dl"), language=language)
 engine = Engine(settings, store, paths.data_dir() / "queue.json", bridge.post_events)
 engine._check_accounts = _no_check  # keine echten Kontoprüfungen
 engine._queue_extract = lambda pkg: None  # Beispiel-Entpacken bleibt stehen
+_real_stats = engine._stats
+
+
+def _demo_stats():
+    """Statusleiste wie bei laufenden Downloads; die Engine selbst startet nichts (kein Netzverkehr)."""
+    active = sum(link.state == LinkState.DOWNLOADING for pkg in engine.packages for link in pkg.links)
+    return {**_real_stats(), "active": active, "running": True}
+
+
+engine._stats = _demo_stats
 bridge.attach(engine)
 engine.start()
+QTimer.singleShot(500, lambda: bridge.post_events([("running", True)]))
 qml = QQmlApplicationEngine()
 warnings = []
 qml.warnings.connect(lambda ws: warnings.extend(w.toString() for w in ws))
@@ -160,8 +182,8 @@ if not qml.rootObjects():
     print("QML LOAD FAILED", *warnings, sep="\n")
     sys.exit(1)
 win = qml.rootObjects()[0]
-win.setProperty("width", 1400)
-win.setProperty("height", 800)
+win.setProperty("width", WIDTH)
+win.setProperty("height", HEIGHT)
 
 
 def change_language(setting: str) -> None:  # wie in hydradl/ui/app.py
@@ -208,8 +230,8 @@ def close_popups():
 
 
 def narrow(wide=False):
-    win.setProperty("width", 1400 if wide else 900)
-    win.setProperty("height", 800 if wide else 640)
+    win.setProperty("width", WIDTH if wide else 900)
+    win.setProperty("height", HEIGHT if wide else 640)
 
 
 # (Dateiname, Aktion vor dem Bild)

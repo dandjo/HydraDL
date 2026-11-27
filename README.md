@@ -1,5 +1,10 @@
 # HydraDL
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshot-dark.png">
+  <img src="docs/screenshot-light.png" alt="HydraDL: Downloads-Ansicht mit laufendem Download, Multi-Hostern, Fehlermeldung und automatischem Entpacken">
+</picture>
+
 Download-Manager für KDE Plasma und GNOME (Python, PySide6, Kirigami): DLC-Container importieren,
 Links prüfen, mit Premium-Konten herunterladen und Multipart-Archive automatisch entpacken.
 
@@ -125,6 +130,7 @@ zum englischen Text passen.
 ```sh
 QT_QPA_PLATFORM=offscreen python3 -m pytest -q
 QT_QPA_PLATFORM=offscreen python3 tests/ui_screenshot.py /tmp/shots de   # Screenshots mit Beispieldaten
+python3 tools/readme_screenshots.py   # Bilder oben in der README neu erzeugen (docs/, braucht python3-pil)
 ```
 
 ## Grenzen
