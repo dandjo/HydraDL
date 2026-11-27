@@ -48,11 +48,12 @@ _LIMIT = re.compile(r"You have reached the (?:download[- ]limit|traffic limit)|t
 _PREMIUM_ONLY = re.compile(r"available for Premium Users only|premium (?:users|members) only", re.I)
 _CAPTCHA = re.compile(r"cf-turnstile|g-recaptcha|h-captcha|name=[\"']code[\"']|captcha_code", re.I)
 _NAME_PATTERNS = [
+    re.compile(r'class="dk-dl-name"[^>]*>\s*([^<]+?)\s*<', re.I),  # current layout (2026)
     re.compile(r'class="file-info-name"[^>]*>\s*([^<]+?)\s*<', re.I),
     re.compile(r'<div class="name position-relative">\s*<h4>([^<>"]+)</h4>', re.I),
     re.compile(r'>File\s*:\s*<font[^>]*>([^<>"]+)<', re.I),
 ]
-_SIZE = re.compile(r'class="file-size"[^>]*>\s*\(?([\d.,]+)\s*([KMGT]?i?B|bytes?)', re.I)
+_SIZE = re.compile(r'class="(?:dk-dl-size|file-size)"[^>]*>\s*\(?([\d.,]+)\s*([KMGT]?i?B|bytes?)', re.I)
 _DIRECT = re.compile(
     r"""https?://(?!(?:www\.)?(?:ddownload\.com|ddl\.to)[/:"'])[\w.-]+(?::\d+)?/(?:d|dl|files|cgi-bin/dl\.cgi)/"""
     r"""[^"'<>\s]+""", re.I)

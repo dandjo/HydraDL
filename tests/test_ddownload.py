@@ -19,7 +19,7 @@ FILE_SERVER = "https://s42.ucdn.to:183/d/xyztoken/backup.part1.rar"
 def account(cookies=True, api_key=""):
     acc = Account(hoster="ddownload.com", fields={"username": "tester"})
     if cookies:
-        acc.secrets["cookies"] = json.dumps({"xfss": "sitzung1"})
+        acc.secrets["cookies"] = json.dumps({"xfss": "session1"})
     if api_key:
         acc.secrets["api_key"] = api_key
     return acc
@@ -84,9 +84,23 @@ def test_check_links_via_website():
     assert infos[1].availability == Availability.OFFLINE
 
 
+def test_check_links_via_website_current_layout():
+    # structure of the file page as of November 2026 (download card with dk-dl-* classes)
+    page = ('<div class="dk-dl-card"> <div class="dk-dl-head">'
+            ' <div class="dk-dl-icon" data-fn="talk &amp; slides.part01.rar"> <svg></svg> </div>'
+            ' <div class="dk-dl-meta">'
+            ' <h2 class="dk-dl-name" title="talk &amp; slides.part01.rar">talk &amp; slides.part01.rar</h2>'
+            ' <p class="dk-dl-size">1020.00 MB</p> </div> </div> </div>')
+    plugin, client, _ = make({("GET", "ddownload.com", f"/{FID}"): httpx.Response(200, text=page)})
+    (info,) = run(plugin.check_links(client, [f"https://ddownload.com/{FID}"], None))
+    assert info.availability == Availability.ONLINE and info.message == ""
+    assert info.name == "talk & slides.part01.rar"
+    assert info.size == 1020 * 1024 ** 2
+
+
 def test_resolve_direct_redirect_uses_session_cookie():
     def page(request):
-        assert "xfss=sitzung1" in request.headers.get("cookie", "")
+        assert "xfss=session1" in request.headers.get("cookie", "")
         return httpx.Response(302, headers={"Location": FILE_SERVER})
 
     plugin, client, _ = make({("GET", "ddownload.com", f"/{FID}"): page})
@@ -145,13 +159,13 @@ def test_account_info_api_and_session_refresh():
             200, json={"status": 200, "msg": "OK", "result": {"premium_expire": expire, "traffic_left": "999"}}),
         ("GET", "ddownload.com", "/"): httpx.Response(
             200, text=f'{LOGGED_IN}<span id="trafficValue">500000</span>',
-            headers={"Set-Cookie": "xfss=sitzung2; Domain=.ddownload.com; Path=/"}),
+            headers={"Set-Cookie": "xfss=session2; Domain=.ddownload.com; Path=/"}),
     })
     acc = account(api_key="k3y")
     info = run(plugin.account_info(client, acc))
     assert info.valid and info.premium and info.expires > time.time()
     assert info.traffic_left == int(500 * 1024 ** 3)
-    assert json.loads(acc.secrets["cookies"])["xfss"] == "sitzung2"
+    assert json.loads(acc.secrets["cookies"])["xfss"] == "session2"
 
 
 def test_account_info_not_logged_in():
