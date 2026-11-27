@@ -26,6 +26,11 @@ refresh() {
 if [[ "${1:-}" == "--uninstall" ]]; then
     rm -f "$BIN" "$DESKTOP" "$MIME" "$ICONS/scalable/apps/hydradl.svg"
     for s in "${ICON_SIZES[@]}"; do rm -f "$ICONS/$s/apps/hydradl.svg"; done
+    # .dlc-Zuordnung zu HydraDL entfernen (sonst zeigt sie auf die gelöschte Desktop-Datei)
+    MIMEAPPS="${XDG_CONFIG_HOME:-$HOME/.config}/mimeapps.list"
+    if [[ -f "$MIMEAPPS" ]]; then
+        sed -i '/^application\/x-dlc-container=hydradl\.desktop;\?$/d' "$MIMEAPPS"
+    fi
     refresh
     echo "HydraDL-Starter entfernt (Einstellungen in ~/.config/hydradl bleiben erhalten)."
     exit 0
