@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- HydraDL-Logo, vereinfachte Fassung für 16–32 px (32er-Raster, kräftige Formen, ohne Feindetails) -->
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="32" height="32" viewBox="0 0 32 32">
+  <defs>
+    <linearGradient id="bg" x1="6" y1="1" x2="26" y2="31" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#21497a"/>
+      <stop offset="1" stop-color="#0a1628"/>
+    </linearGradient>
+    <linearGradient id="body" x1="0" y1="3" x2="0" y2="29" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#8af5e6"/>
+      <stop offset="0.45" stop-color="#34d8c2"/>
+      <stop offset="1" stop-color="#14a495"/>
+    </linearGradient>
+    <!-- Kopf im Profil, Blick nach +x, Ansatz am Hals = (0,0) -->
+    <path id="head" d="M -1.7,-2.3 C 0.8,-3.6 3.8,-3.4 6.8,-1.7 L 7.1,-0.5 L 3.9,0.1 L 6.5,1.3 C 4.5,2.7 1.2,2.9 -1.7,2.3 Z M 1.4,-2.9 L -2.6,-4.6 L -0.6,-2 Z"/>
+  </defs>
+
+  <rect x="1" y="1" width="30" height="30" rx="7" fill="url(#bg)"/>
+
+  <g fill="url(#body)" stroke="url(#body)" stroke-linecap="round" stroke-linejoin="round">
+    <path fill="none" stroke-width="3" d="M 16,21.5 C 14.5,19 10.6,19.4 9.6,16.4 C 9,14.6 10.4,13.2 9.2,12"/>
+    <path fill="none" stroke-width="3" d="M 16,21.5 C 17.5,19 21.4,19.4 22.4,16.4 C 23,14.6 21.6,13.2 22.8,12"/>
+    <path fill="none" stroke-width="3.2" d="M 16,24 L 16,17.5 C 16,15 14.8,13.4 14.9,11.4 C 15,10.3 15.5,9.6 16.2,9"/>
+    <path fill="none" stroke-width="4.4" d="M 16,25.5 L 16,20.5"/>
+    <path stroke-width="1.6" d="M 10.8,23 L 21.2,23 L 16,28.4 Z"/>
+    <g stroke-width="0.4">
+      <use xlink:href="#head" transform="translate(9.2,12) scale(-1,1) rotate(-45)"/>
+      <use xlink:href="#head" transform="translate(22.8,12) rotate(-45)"/>
+      <use xlink:href="#head" transform="translate(16.2,9) rotate(-55)"/>
+    </g>
+  </g>
+  <g fill="#fde047">
+    <circle cx="3.4" cy="-1.2" r="0.85" transform="translate(9.2,12) scale(-1,1) rotate(-45)"/>
+    <circle cx="3.4" cy="-1.2" r="0.85" transform="translate(22.8,12) rotate(-45)"/>
+    <circle cx="3.4" cy="-1.2" r="0.85" transform="translate(16.2,9) rotate(-55)"/>
+  </g>
+</svg>

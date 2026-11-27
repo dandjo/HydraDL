@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/x-dlc-container">
+    <comment>DLC container</comment>
+    <comment xml:lang="de">DLC-Container</comment>
+    <generic-icon name="package-x-generic"/>
+    <glob pattern="*.dlc"/>
+  </mime-type>
+</mime-info>

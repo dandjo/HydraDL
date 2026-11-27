@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Name=HydraDL
+GenericName=Download-Manager
+GenericName[en]=Download Manager
+Comment=DLC-Container laden, Premium-Hoster, Archive automatisch entpacken
+Comment[en]=Load DLC containers, premium hosters, automatic archive extraction
+Exec=hydradl %F
+Icon=hydradl
+Terminal=false
+Categories=Network;FileTransfer;Qt;KDE;
+MimeType=application/x-dlc-container;
+Keywords=download;dlc;ddownload;entpacken;unzip;
+StartupWMClass=hydradl
+SingleMainWindow=true

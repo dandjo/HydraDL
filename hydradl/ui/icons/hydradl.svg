@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- HydraDL-Logo: eine Hydra, deren Leib als Download-Pfeil endet (drei Köpfe = parallele Downloads).
+     Nur SVG-Tiny-Funktionen (Pfade, Verläufe, use), damit Qt/KDE es überall gleich darstellt. -->
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="128" height="128" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="bg" x1="24" y1="8" x2="104" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#21497a"/>
+      <stop offset="1" stop-color="#0a1628"/>
+    </linearGradient>
+    <!-- Lichthof nur hinter der Hydra: endet vor dem Rand (Abstand zum Rand > r), sonst heller Saum -->
+    <radialGradient id="glow" cx="64" cy="60" r="44" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#2dd4bf" stop-opacity="0.26"/>
+      <stop offset="1" stop-color="#2dd4bf" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="body" x1="0" y1="12" x2="0" y2="114" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#8af5e6"/>
+      <stop offset="0.45" stop-color="#34d8c2"/>
+      <stop offset="1" stop-color="#10978a"/>
+    </linearGradient>
+
+    <!-- Kopf im Profil, Blick nach +x, Ansatz am Hals = (0,0) -->
+    <path id="head" d="M -6,-7.5 C 0,-12.5 10,-13 16,-10.5 C 19.5,-9.2 23,-7.6 27.5,-6.6 C 30.4,-6 31.2,-3.8 29.6,-2.6 L 15,0 L 26,3.2 C 28,3.9 27.8,6 25.6,6.8 C 17,9.6 6,9.8 -6,7.5 Z"/>
+    <path id="horns" d="M 6.5,-10.6 C 3.5,-15.5 -0.5,-19.5 -6.5,-21.5 C -3.8,-17.4 -2,-13.6 -1,-9 Z M 0,-9 C -4,-12.6 -8,-14.4 -13,-14.6 C -9.4,-11.8 -7,-9.2 -5,-6.4 Z"/>
+    <g id="face">
+      <path d="M 15,0 L 29.6,-2.6 L 26,3.2 Z" fill="#4c1020"/>
+      <path d="M 24,-1.8 L 24.9,1.5 L 26.4,-2.1 Z" fill="#f4fbff"/>
+      <path d="M 20.6,2 L 21.6,-0.6 L 22.7,2.4 Z" fill="#f4fbff"/>
+      <path d="M 8.5,-9.8 L 20.5,-7.9 L 10.5,-6.9 Z" fill="#0d7c72"/>
+      <ellipse cx="15" cy="-5.6" rx="2.8" ry="2" fill="#fde047"/>
+      <ellipse cx="15.5" cy="-5.6" rx="0.75" ry="1.75" fill="#0a1628"/>
+      <circle cx="26.6" cy="-5" r="0.75" fill="#0a1628"/>
+    </g>
+
+    <!-- Silhouette ohne Farbe: Hälse, Rumpf, Pfeilspitze, Köpfe -->
+    <g id="hydra" stroke-linecap="round" stroke-linejoin="round">
+      <path fill="none" stroke-width="11" d="M 64,84 C 59,74 44,76 39,66 C 35,58 41,51 36,46"/>
+      <path fill="none" stroke-width="11" d="M 64,84 C 69,74 84,76 89,66 C 93,58 87,51 92,46"/>
+      <path fill="none" stroke-width="12" d="M 64,94 L 64,72 C 64,61 57,55 57,46 C 57,40 59,36 62,33"/>
+      <path fill="none" stroke-width="17" d="M 64,98 L 64,78"/>
+      <path stroke-width="6" d="M 44,90 L 84,90 L 64,111 Z"/>
+      <g stroke-width="1">
+        <g transform="translate(36,46) scale(-0.85,0.85) rotate(-45)"><use xlink:href="#horns"/><use xlink:href="#head"/></g>
+        <g transform="translate(92,46) scale(0.85) rotate(-45)"><use xlink:href="#horns"/><use xlink:href="#head"/></g>
+        <g transform="translate(62,33) scale(0.85) rotate(-58)"><use xlink:href="#horns"/><use xlink:href="#head"/></g>
+      </g>
+    </g>
+  </defs>
+
+  <!-- Hintergrund -->
+  <rect x="8" y="8" width="112" height="112" rx="28" fill="url(#bg)"/>
+  <circle cx="64" cy="60" r="44" fill="url(#glow)"/>
+
+  <!-- Hydra auf 90 % verkleinert, mit gleichmäßigem Rand -->
+  <g transform="translate(64,66.5) scale(0.9) translate(-64,-64)">
+  <!-- Schlagschatten, Schattenkante, Körper -->
+  <use xlink:href="#hydra" transform="translate(0,3)" fill="#06101d" stroke="#06101d"/>
+  <use xlink:href="#hydra" transform="translate(1.4,1.4)" fill="#0c6b63" stroke="#0c6b63"/>
+  <use xlink:href="#hydra" fill="url(#body)" stroke="url(#body)"/>
+
+  <!-- Glanzlichter -->
+  <g fill="none" stroke="#effffc" stroke-opacity="0.4" stroke-linecap="round" stroke-width="1.8">
+    <path d="M 58,77 C 50,74 43,72 39,65 C 36,59 39.5,53 37,49"/>
+    <path d="M 70,77 C 78,74 85,72 89,65 C 92,59 88.5,53 91,49"/>
+    <path d="M 61.5,68 C 61,60 55,55 55,47 C 55,42 56.5,38.5 59,36"/>
+  </g>
+
+  <!-- Gesichter -->
+  <use xlink:href="#face" transform="translate(36,46) scale(-0.85,0.85) rotate(-45)"/>
+  <use xlink:href="#face" transform="translate(92,46) scale(0.85) rotate(-45)"/>
+  <use xlink:href="#face" transform="translate(62,33) scale(0.85) rotate(-58)"/>
+  </g>
+</svg>

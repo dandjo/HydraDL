@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "hydradl"
+version = "0.1.0"
+description = "Download-Manager für KDE Plasma: DLC-Container, Premium-Hoster, automatisches Entpacken"
+requires-python = ">=3.11"
+# Unter Ubuntu aus den Systempaketen (python3-pyside6.*, python3-httpx, python3-keyring,
+# python3-cryptography); PySide6 muss zum System-Qt passen, damit Kirigami lädt.
+dependencies = ["PySide6>=6.6", "httpx>=0.27", "keyring>=24", "cryptography>=41"]
+
+[project.scripts]
+hydradl = "hydradl.__main__:main"
+
+[tool.setuptools.packages.find]
+include = ["hydradl*"]
+
+[tool.setuptools.package-data]
+"hydradl.ui" = ["qml/*.qml", "icons/*.svg", "colors/*.colors"]
+"hydradl" = ["translations/*.qm"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
