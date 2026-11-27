@@ -981,82 +981,6 @@
             <translation>Real-Debrid: no se ha recibido ningún enlace de descarga</translation>
         </message>
         <message>
-            <source>You can find the API key at torbox.app/settings. TorBox first downloads files to its servers; until then the download waits and shows its progress.</source>
-            <translation>Encontrará la clave de API en torbox.app/settings. TorBox descarga primero los archivos en sus servidores; hasta entonces, la descarga espera y muestra su progreso.</translation>
-        </message>
-        <message>
-            <source>TorBox: enter your API key</source>
-            <translation>TorBox: introduzca su clave de API</translation>
-        </message>
-        <message>
-            <source>TorBox error: {message}</source>
-            <translation>Error de TorBox: {message}</translation>
-        </message>
-        <message>
-            <source>TorBox error: HTTP {status}</source>
-            <translation>Error de TorBox: HTTP {status}</translation>
-        </message>
-        <message>
-            <source>TorBox: API key invalid</source>
-            <translation>TorBox: la clave de API no es válida</translation>
-        </message>
-        <message>
-            <source>TorBox: web downloads require a paid plan</source>
-            <translation>TorBox: las descargas web necesitan un plan de pago</translation>
-        </message>
-        <message>
-            <source>TorBox does not support this hoster</source>
-            <translation>TorBox no admite este hoster</translation>
-        </message>
-        <message>
-            <source>TorBox: hoster temporarily disabled</source>
-            <translation>TorBox: hoster desactivado temporalmente</translation>
-        </message>
-        <message>
-            <source>TorBox: monthly limit reached</source>
-            <translation>TorBox: se ha alcanzado el límite mensual</translation>
-        </message>
-        <message>
-            <source>TorBox: plan cooldown period</source>
-            <translation>TorBox: periodo de espera del plan</translation>
-        </message>
-        <message>
-            <source>TorBox: all download slots in use</source>
-            <translation>TorBox: todas las ranuras de descarga están en uso</translation>
-        </message>
-        <message>
-            <source>TorBox: too many requests – short pause</source>
-            <translation>TorBox: demasiadas peticiones – breve pausa</translation>
-        </message>
-        <message>
-            <source>No paid plan (web downloads not possible)</source>
-            <translation>Sin plan de pago (no es posible descargar desde la web)</translation>
-        </message>
-        <message>
-            <source>TorBox: account required</source>
-            <translation>TorBox: se necesita una cuenta</translation>
-        </message>
-        <message>
-            <source>TorBox: job no longer exists – it will be created again</source>
-            <translation>TorBox: la tarea ya no existe – se volverá a crear</translation>
-        </message>
-        <message>
-            <source>TorBox: no download link received</source>
-            <translation>TorBox: no se ha recibido ningún enlace de descarga</translation>
-        </message>
-        <message>
-            <source>TorBox could not download the file ({reason})</source>
-            <translation>TorBox no ha podido descargar el archivo ({reason})</translation>
-        </message>
-        <message>
-            <source>TorBox is downloading the file to its server ({percent}%)</source>
-            <translation>TorBox está descargando el archivo en su servidor ({percent} %)</translation>
-        </message>
-        <message>
-            <source>TorBox: job was not created</source>
-            <translation>TorBox: no se ha creado la tarea</translation>
-        </message>
-        <message>
             <source>Show Window</source>
             <translation>Mostrar ventana</translation>
         </message>
@@ -1725,6 +1649,18 @@
         <message>
             <source>Address of the service that decrypts DLC containers. HydraDL does not include one; without it, DLC files cannot be imported.</source>
             <translation>Dirección del servicio que descifra los contenedores DLC. HydraDL no incluye ninguna; sin ella no se pueden importar archivos DLC.</translation>
+        </message>
+        <message>
+            <source>Import new DLC files from a folder automatically</source>
+            <translation>Importar automáticamente los archivos DLC nuevos de una carpeta</translation>
+        </message>
+        <message>
+            <source>Watched folder:</source>
+            <translation>Carpeta vigilada:</translation>
+        </message>
+        <message>
+            <source>For example the browser's download folder: DLC files saved there while HydraDL is running are imported once. The files stay where they are.</source>
+            <translation>Por ejemplo, la carpeta de descargas del navegador: los archivos DLC que se guarden allí mientras HydraDL está en ejecución se importan una vez. Los archivos se quedan donde están.</translation>
         </message>
         <message>
             <source>Extraction</source>

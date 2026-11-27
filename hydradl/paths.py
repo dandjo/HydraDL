@@ -28,6 +28,11 @@ def state_dir() -> Path:
 
 def default_download_dir() -> Path:
     """~/Downloads (bzw. der lokalisierte XDG-Download-Ordner) + /HydraDL."""
+    return user_download_dir() / "HydraDL"
+
+
+def user_download_dir() -> Path:
+    """Download-Ordner des Benutzers laut XDG (~/.config/user-dirs.dirs), sonst ~/Downloads."""
     downloads = Path.home() / "Downloads"
     user_dirs = Path.home() / ".config" / "user-dirs.dirs"
     try:
@@ -38,4 +43,4 @@ def default_download_dir() -> Path:
                 break
     except OSError:
         pass
-    return downloads / "HydraDL"
+    return downloads

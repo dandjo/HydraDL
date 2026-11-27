@@ -981,82 +981,6 @@
             <translation>Real-Debrid: nem érkezett letöltési link</translation>
         </message>
         <message>
-            <source>You can find the API key at torbox.app/settings. TorBox first downloads files to its servers; until then the download waits and shows its progress.</source>
-            <translation>Az API-kulcsot a torbox.app/settings oldalon találja. A TorBox a fájlokat először a saját kiszolgálóira tölti le; addig a letöltés várakozik, és mutatja az előrehaladást.</translation>
-        </message>
-        <message>
-            <source>TorBox: enter your API key</source>
-            <translation>TorBox: adja meg az API-kulcsát</translation>
-        </message>
-        <message>
-            <source>TorBox error: {message}</source>
-            <translation>TorBox-hiba: {message}</translation>
-        </message>
-        <message>
-            <source>TorBox error: HTTP {status}</source>
-            <translation>TorBox-hiba: HTTP {status}</translation>
-        </message>
-        <message>
-            <source>TorBox: API key invalid</source>
-            <translation>TorBox: érvénytelen API-kulcs</translation>
-        </message>
-        <message>
-            <source>TorBox: web downloads require a paid plan</source>
-            <translation>TorBox: a webes letöltésekhez fizetős előfizetés szükséges</translation>
-        </message>
-        <message>
-            <source>TorBox does not support this hoster</source>
-            <translation>A TorBox nem támogatja ezt a tárhelyt</translation>
-        </message>
-        <message>
-            <source>TorBox: hoster temporarily disabled</source>
-            <translation>TorBox: a tárhely átmenetileg letiltva</translation>
-        </message>
-        <message>
-            <source>TorBox: monthly limit reached</source>
-            <translation>TorBox: a havi korlát elérve</translation>
-        </message>
-        <message>
-            <source>TorBox: plan cooldown period</source>
-            <translation>TorBox: az előfizetés várakozási ideje</translation>
-        </message>
-        <message>
-            <source>TorBox: all download slots in use</source>
-            <translation>TorBox: minden letöltési hely foglalt</translation>
-        </message>
-        <message>
-            <source>TorBox: too many requests – short pause</source>
-            <translation>TorBox: túl sok kérés – rövid szünet</translation>
-        </message>
-        <message>
-            <source>No paid plan (web downloads not possible)</source>
-            <translation>Nincs fizetős előfizetés (webes letöltés nem lehetséges)</translation>
-        </message>
-        <message>
-            <source>TorBox: account required</source>
-            <translation>TorBox: fiók szükséges</translation>
-        </message>
-        <message>
-            <source>TorBox: job no longer exists – it will be created again</source>
-            <translation>TorBox: a feladat már nem létezik – újra létrejön</translation>
-        </message>
-        <message>
-            <source>TorBox: no download link received</source>
-            <translation>TorBox: nem érkezett letöltési link</translation>
-        </message>
-        <message>
-            <source>TorBox could not download the file ({reason})</source>
-            <translation>A TorBox nem tudta letölteni a fájlt ({reason})</translation>
-        </message>
-        <message>
-            <source>TorBox is downloading the file to its server ({percent}%)</source>
-            <translation>A TorBox letölti a fájlt a saját kiszolgálójára ({percent}%)</translation>
-        </message>
-        <message>
-            <source>TorBox: job was not created</source>
-            <translation>TorBox: a feladat nem jött létre</translation>
-        </message>
-        <message>
             <source>Show Window</source>
             <translation>Ablak megjelenítése</translation>
         </message>
@@ -1724,6 +1648,18 @@
         <message>
             <source>Address of the service that decrypts DLC containers. HydraDL does not include one; without it, DLC files cannot be imported.</source>
             <translation>A DLC-konténereket visszafejtő szolgáltatás címe. A HydraDL nem tartalmaz ilyet; nélküle a DLC-fájlok nem importálhatók.</translation>
+        </message>
+        <message>
+            <source>Import new DLC files from a folder automatically</source>
+            <translation>Új DLC-fájlok automatikus importálása egy mappából</translation>
+        </message>
+        <message>
+            <source>Watched folder:</source>
+            <translation>Figyelt mappa:</translation>
+        </message>
+        <message>
+            <source>For example the browser's download folder: DLC files saved there while HydraDL is running are imported once. The files stay where they are.</source>
+            <translation>Például a böngésző letöltési mappája: az oda mentett DLC-fájlokat a HydraDL futás közben egyszer importálja. A fájlok a helyükön maradnak.</translation>
         </message>
         <message>
             <source>Extraction</source>

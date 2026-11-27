@@ -327,8 +327,9 @@ class Bridge(QObject):
         if not self.engine:
             return
         values = dict(values)
-        if "download_dir" in values:
-            values["download_dir"] = _to_path(values["download_dir"])
+        for key in ("download_dir", "dlc_watch_dir"):
+            if key in values:
+                values[key] = _to_path(values[key])
         if "passwordsText" in values:
             values["passwords"] = [p.strip() for p in str(values.pop("passwordsText")).splitlines() if p.strip()]
         future = self.engine.update_settings(values)

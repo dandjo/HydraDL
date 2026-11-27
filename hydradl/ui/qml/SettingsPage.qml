@@ -24,6 +24,8 @@ Kirigami.ScrollablePage {
         fileExists.currentIndex = Math.max(0, fileExists.keys.indexOf(s.file_exists_action))
         autostartImport.checked = s.autostart_after_import
         dlcService.text = s.dlc_service_url
+        dlcWatch.checked = s.dlc_watch
+        dlcWatchDir.text = s.dlc_watch_dir
         resumeOnStart.checked = s.resume_on_start
         closeToTray.checked = s.close_to_tray
         autoExtract.checked = s.auto_extract
@@ -44,6 +46,8 @@ Kirigami.ScrollablePage {
             file_exists_action: fileExists.keys[fileExists.currentIndex],
             autostart_after_import: autostartImport.checked,
             dlc_service_url: dlcService.text.trim(),
+            dlc_watch: dlcWatch.checked,
+            dlc_watch_dir: dlcWatchDir.text,
             resume_on_start: resumeOnStart.checked,
             close_to_tray: closeToTray.checked,
             auto_extract: autoExtract.checked,
@@ -132,7 +136,7 @@ Kirigami.ScrollablePage {
                 icon.name: "document-open-folder"
                 display: QQC2.AbstractButton.IconOnly
                 text: qsTr("Choose Folder")
-                onClicked: folderDialog.open()
+                onClicked: folderDialog.openFor(downloadDir)
                 QQC2.ToolTip.text: text
                 QQC2.ToolTip.visible: hovered
                 QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
@@ -202,6 +206,40 @@ Kirigami.ScrollablePage {
             color: Kirigami.Theme.disabledTextColor
             text: qsTr("Address of the service that decrypts DLC containers. HydraDL does not include one; without it, DLC files cannot be imported.")
         }
+        QQC2.CheckBox {
+            id: dlcWatch
+            text: qsTr("Import new DLC files from a folder automatically")
+            onToggled: page.dirty = true
+        }
+        RowLayout {
+            Kirigami.FormData.label: qsTr("Watched folder:")
+            Layout.fillWidth: true
+            enabled: dlcWatch.checked
+            spacing: Kirigami.Units.smallSpacing
+            QQC2.TextField {
+                id: dlcWatchDir
+                Layout.minimumWidth: Kirigami.Units.gridUnit * 18
+                Layout.fillWidth: true
+                onTextEdited: page.dirty = true
+            }
+            QQC2.Button {
+                icon.name: "document-open-folder"
+                display: QQC2.AbstractButton.IconOnly
+                text: qsTr("Choose Folder")
+                onClicked: folderDialog.openFor(dlcWatchDir)
+                QQC2.ToolTip.text: text
+                QQC2.ToolTip.visible: hovered
+                QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
+            }
+        }
+        QQC2.Label {
+            Layout.fillWidth: true
+            Layout.maximumWidth: Kirigami.Units.gridUnit * 30
+            wrapMode: Text.WordWrap
+            font: Kirigami.Theme.smallFont
+            color: Kirigami.Theme.disabledTextColor
+            text: qsTr("For example the browser's download folder: DLC files saved there while HydraDL is running are imported once. The files stay where they are.")
+        }
 
         Kirigami.Separator {
             Kirigami.FormData.isSection: true
@@ -257,9 +295,14 @@ Kirigami.ScrollablePage {
 
     FolderDialog {
         id: folderDialog
-        currentFolder: hydra.pathToUrl(downloadDir.text)
+        property QQC2.TextField target: downloadDir  // Feld, das den gewählten Ordner bekommt
+        function openFor(field) {
+            target = field
+            currentFolder = hydra.pathToUrl(field.text)
+            open()
+        }
         onAccepted: {
-            downloadDir.text = hydra.urlToPath(selectedFolder)
+            target.text = hydra.urlToPath(selectedFolder)
             page.dirty = true
         }
     }

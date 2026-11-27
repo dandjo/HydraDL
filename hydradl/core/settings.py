@@ -35,6 +35,8 @@ class Settings:
     passwords: list[str] = field(default_factory=list)  # globale Passwortliste
     autostart_after_import: bool = False  # Container direkt in die Downloadliste übernehmen und starten
     dlc_service_url: str = ""  # Entschlüsselungsdienst für DLC-Container; leer = DLC-Import nicht möglich
+    dlc_watch: bool = False  # neue .dlc-Dateien im beobachteten Ordner automatisch übernehmen
+    dlc_watch_dir: str = field(default_factory=lambda: str(paths.user_download_dir()))
     resume_on_start: bool = True  # liefen beim Beenden Downloads, beim Start fortsetzen
     speed_limit_kib: int = 0  # 0 = unbegrenzt
     close_to_tray: bool = False  # Fenster schließen = in den Systemabschnitt der Kontrollleiste
@@ -59,6 +61,8 @@ class Settings:
             self.dlc_service_url = ""
         if not self.download_dir:
             self.download_dir = str(paths.default_download_dir())
+        self.dlc_watch = bool(self.dlc_watch)
+        self.dlc_watch_dir = str(self.dlc_watch_dir or "").strip() or str(paths.user_download_dir())
         return self
 
     def to_dict(self) -> dict[str, Any]:

@@ -981,82 +981,6 @@
             <translation>Real-Debrid: povezava za prejem ni bila prejeta</translation>
         </message>
         <message>
-            <source>You can find the API key at torbox.app/settings. TorBox first downloads files to its servers; until then the download waits and shows its progress.</source>
-            <translation>Ključ API najdete na torbox.app/settings. TorBox datoteke najprej prejme na svoje strežnike; do takrat prejem čaka in prikazuje napredek.</translation>
-        </message>
-        <message>
-            <source>TorBox: enter your API key</source>
-            <translation>TorBox: vnesite svoj ključ API</translation>
-        </message>
-        <message>
-            <source>TorBox error: {message}</source>
-            <translation>Napaka TorBox: {message}</translation>
-        </message>
-        <message>
-            <source>TorBox error: HTTP {status}</source>
-            <translation>Napaka TorBox: HTTP {status}</translation>
-        </message>
-        <message>
-            <source>TorBox: API key invalid</source>
-            <translation>TorBox: ključ API je neveljaven</translation>
-        </message>
-        <message>
-            <source>TorBox: web downloads require a paid plan</source>
-            <translation>TorBox: spletni prejemi zahtevajo plačljiv paket</translation>
-        </message>
-        <message>
-            <source>TorBox does not support this hoster</source>
-            <translation>TorBox ne podpira tega gostitelja</translation>
-        </message>
-        <message>
-            <source>TorBox: hoster temporarily disabled</source>
-            <translation>TorBox: gostitelj je začasno onemogočen</translation>
-        </message>
-        <message>
-            <source>TorBox: monthly limit reached</source>
-            <translation>TorBox: dosežena je mesečna omejitev</translation>
-        </message>
-        <message>
-            <source>TorBox: plan cooldown period</source>
-            <translation>TorBox: čakalna doba paketa</translation>
-        </message>
-        <message>
-            <source>TorBox: all download slots in use</source>
-            <translation>TorBox: vsa mesta za prejem so zasedena</translation>
-        </message>
-        <message>
-            <source>TorBox: too many requests – short pause</source>
-            <translation>TorBox: preveč zahtev – kratek premor</translation>
-        </message>
-        <message>
-            <source>No paid plan (web downloads not possible)</source>
-            <translation>Ni plačljivega paketa (spletni prejemi niso mogoči)</translation>
-        </message>
-        <message>
-            <source>TorBox: account required</source>
-            <translation>TorBox: zahtevan je račun</translation>
-        </message>
-        <message>
-            <source>TorBox: job no longer exists – it will be created again</source>
-            <translation>TorBox: opravilo ne obstaja več – ustvarjeno bo znova</translation>
-        </message>
-        <message>
-            <source>TorBox: no download link received</source>
-            <translation>TorBox: povezava za prejem ni bila prejeta</translation>
-        </message>
-        <message>
-            <source>TorBox could not download the file ({reason})</source>
-            <translation>TorBox datoteke ni mogel prejeti ({reason})</translation>
-        </message>
-        <message>
-            <source>TorBox is downloading the file to its server ({percent}%)</source>
-            <translation>TorBox prejema datoteko na svoj strežnik ({percent} %)</translation>
-        </message>
-        <message>
-            <source>TorBox: job was not created</source>
-            <translation>TorBox: opravilo ni bilo ustvarjeno</translation>
-        </message>
-        <message>
             <source>Show Window</source>
             <translation>Pokaži okno</translation>
         </message>
@@ -1727,6 +1651,18 @@
         <message>
             <source>Address of the service that decrypts DLC containers. HydraDL does not include one; without it, DLC files cannot be imported.</source>
             <translation>Naslov storitve, ki dešifrira vsebnike DLC. HydraDL ga ne vključuje; brez njega datotek DLC ni mogoče uvoziti.</translation>
+        </message>
+        <message>
+            <source>Import new DLC files from a folder automatically</source>
+            <translation>Samodejno uvozi nove datoteke DLC iz mape</translation>
+        </message>
+        <message>
+            <source>Watched folder:</source>
+            <translation>Opazovana mapa:</translation>
+        </message>
+        <message>
+            <source>For example the browser's download folder: DLC files saved there while HydraDL is running are imported once. The files stay where they are.</source>
+            <translation>Na primer mapa za prejeme brskalnika: datoteke DLC, ki se tja shranijo med delovanjem HydraDL, se uvozijo enkrat. Datoteke ostanejo, kjer so.</translation>
         </message>
         <message>
             <source>Extraction</source>

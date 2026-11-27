@@ -8,6 +8,9 @@
 Download-Manager für KDE Plasma und GNOME (Python, PySide6, Kirigami): DLC-Container importieren,
 Links prüfen, mit Premium-Konten herunterladen und Multipart-Archive automatisch entpacken.
 
+HydraDL ist für Dateien gedacht, die du herunterladen darfst. Für Konten bei Hostern und Multi-Hostern
+gelten deren Nutzungsbedingungen; HydraDL löst keine Captchas und umgeht keine Schutzmaßnahmen.
+
 ## Installation (Ubuntu 26.04, KDE Plasma oder GNOME)
 
 ```sh
@@ -34,6 +37,10 @@ Ohne Installation: `python3 -P -m hydradl [datei.dlc …]` im Projektordner.
 2. **DLC öffnen** (Strg+O, Doppelklick im Dateimanager oder ins Fenster ziehen). Die Links landen im
    **Linksammler** und werden geprüft. Vorher einmal unter *Settings → DLC decryption service*
    (deutsch: *Einstellungen → DLC-Entschlüsselungsdienst*) die Adresse eines solchen Dienstes eintragen.
+   Bequemer mit *Settings → Import new DLC files from a folder automatically* (deutsch: *Neue DLC-Dateien
+   automatisch aus einem Ordner importieren*): Dann übernimmt HydraDL jede `.dlc`-Datei, die im gewählten
+   Ordner (vorgegeben: Downloadordner des Browsers) landet, während es läuft, genau einmal. Ältere
+   Dateien bleiben außen vor, keine Datei wird verschoben oder gelöscht.
 3. **Alle starten.** Fertige Archive (`.zip`+`.z01…`, `.zip.001`, `.7z.001`, `.partN.rar`, `.rar`+`.r00…`)
    werden automatisch mit 7z entpackt; Passwörter kommen aus dem Container, dem Paket
    (Rechtsklick → Paket bearbeiten) und der globalen Passwortliste in den Einstellungen.
@@ -54,7 +61,6 @@ Nur Premium bzw. API, keine Captchas und keine Free-Downloads.
 | Real-Debrid | Multi-Hoster | API-Token (real-debrid.com/apitoken) |
 | AllDebrid | Multi-Hoster | API-Key (alldebrid.com/apikeys) |
 | Premiumize | Multi-Hoster | API-Key (premiumize.me → Account) |
-| TorBox | Multi-Hoster | API-Key (torbox.app/settings) |
 | HTTP | direkt | – |
 
 Wegewahl je Link: eigenes Premium-Konto beim Hoster zuerst, sonst ein Multi-Hoster, der den Hoster
@@ -97,8 +103,9 @@ HydraDL bleibt eine Qt/Kirigami-Anwendung und sieht auch unter GNOME nach KDE au
 | `hydradl/core/engine.py` | Engine im eigenen Thread (asyncio): Warteschlange, Linkprüfung, Wegewahl, Downloads, Wiederholungen, Entpacken |
 | `hydradl/core/http.py` | HTTP-Transfer mit Resume, Ratenbegrenzung, sicheren Dateinamen |
 | `hydradl/core/dlc.py` | DLC-Entschlüsselung (externer Dienst, AES-128-CBC) |
+| `hydradl/core/watch.py` | Beobachteter Ordner: neue `.dlc`-Dateien automatisch importieren |
 | `hydradl/core/extract.py` | Multipart-Erkennung und 7z-Aufruf mit Passwortsuche und Fortschritt |
-| `hydradl/hosters/` | Hoster-Plugins (`ddownload.py`, `rapidgator.py`, `onefichier.py`, `nitroflare.py`, `direct.py`) und Multi-Hoster (`realdebrid.py`, `alldebrid.py`, `premiumize.py`, `torbox.py`) |
+| `hydradl/hosters/` | Hoster-Plugins (`ddownload.py`, `rapidgator.py`, `onefichier.py`, `nitroflare.py`, `direct.py`) und Multi-Hoster (`realdebrid.py`, `alldebrid.py`, `premiumize.py`) |
 | `hydradl/i18n.py` | Übersetzung: `_()` / `N_()`, Sprachwahl, Qt-Übersetzer |
 | `hydradl/translations/` | `hydradl_<sprache>.ts` (Quelle, Qt Linguist) und `.qm` (geladen) |
 | `hydradl/ui/` | Qt-Modelle, Brücke zu QML, Login-Fenster, QML-Oberfläche |

@@ -48,6 +48,7 @@ from .linkparse import extract_urls, guess_package_name, strip_archive_suffix
 from .model import DONE_STATES, ExtractState, Link, LinkState, Package, Stage
 from .settings import Settings, save_settings
 from .storage import load_packages, save_packages
+from .watch import FolderWatch
 
 log = logging.getLogger(__name__)
 
@@ -59,6 +60,7 @@ SPEED_WINDOW = 0.5
 MAX_BACKOFF = 1800.0
 HOSTS_INTERVAL = 300.0  # so oft wird geprüft, ob Hosterlisten der Multi-Hoster veraltet sind
 LINK_BLOCK = 3600.0  # so lange wird ein Multi-Hoster für einen Link übergangen, der dort scheiterte
+WATCH_INTERVAL = 2.0  # Abfrage des beobachteten Ordners auf neue DLC-Dateien
 
 
 @dataclass
@@ -242,7 +244,7 @@ class Engine:
 
         background = [asyncio.create_task(coro) for coro in (
             self._flush_loop(), self._scheduler_loop(), self._checker_loop(),
-            self._extract_loop(), self._save_loop(), self._hosts_loop())]
+            self._extract_loop(), self._save_loop(), self._hosts_loop(), self._watch_loop())]
         self._check_wake.set()
         for pkg in self.packages:
             if pkg.stage == Stage.QUEUE and pkg.extract_state in (ExtractState.PENDING, ExtractState.RUNNING):
@@ -698,6 +700,27 @@ class Engine:
         except (HosterError, httpx.HTTPError) as exc:
             plugin.hosts_failed(acc)
             log.warning("Host list of %s not available: %s", plugin.name, exc)
+
+    async def _watch_loop(self) -> None:
+        """Neue .dlc-Dateien im beobachteten Ordner importieren (Einstellung dlc_watch).
+
+        Beim Einschalten oder Ordnerwechsel gelten die vorhandenen Dateien als bekannt; importiert wird
+        nur, was danach erscheint. Fehler meldet _import_files wie beim Import von Hand.
+        """
+        watch: FolderWatch | None = None
+        while True:
+            folder = Path(self.settings.dlc_watch_dir).expanduser() if self.settings.dlc_watch else None
+            if folder is None:
+                watch = None
+            elif watch is None or watch.folder != folder:
+                watch = await asyncio.to_thread(FolderWatch, folder)
+                log.info("Watching %s for new DLC files", folder)
+            else:
+                found = await asyncio.to_thread(watch.poll)
+                if found:
+                    log.info("New DLC files in the watched folder: %d", len(found))
+                    await self._import_files(found)
+            await asyncio.sleep(WATCH_INTERVAL)
 
     async def _hosts_loop(self) -> None:
         """Hosterlisten der Multi-Hoster aktuell halten."""

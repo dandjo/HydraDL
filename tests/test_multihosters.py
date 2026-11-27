@@ -1,7 +1,6 @@
-"""Multi-Hoster (Real-Debrid, AllDebrid, Premiumize, TorBox) gegen nachgebaute API-Antworten."""
+"""Multi-Hoster (Real-Debrid, AllDebrid, Premiumize) gegen nachgebaute API-Antworten."""
 
 import asyncio
-import hashlib
 from urllib.parse import parse_qs
 
 import httpx
@@ -13,7 +12,6 @@ from hydradl.hosters.base import (AccountError, Availability, FileOfflineError, 
                                   TrafficLimitError, domain_candidates, normalize_domain)
 from hydradl.hosters.premiumize import Premiumize
 from hydradl.hosters.realdebrid import RealDebrid
-from hydradl.hosters.torbox import TorBox
 
 RG = "https://rapidgator.net/file/0123456789abcdef0123456789abcdef"
 
@@ -190,76 +188,3 @@ def test_premiumize_errors(code, exc):
                       httpx.Response(200, json={"status": "error", "code": code, "message": "x"})})
     with pytest.raises(exc):
         run(Premiumize().resolve(client, RG, account("premiumize.me", api_key="PM")))
-
-
-# -- TorBox ---------------------------------------------------------------------
-
-def tb_ok(data):
-    return httpx.Response(200, json={"success": True, "error": None, "detail": "ok", "data": data})
-
-
-def test_torbox_waits_for_server_download_then_returns_cdn_link():
-    created = []
-    progress = iter([0.42, None])
-
-    def create(request):
-        assert form(request) == {"link": RG}
-        created.append(1)
-        return tb_ok({"webdownload_id": 55, "hash": "h", "auth_id": "a"})
-
-    def mylist(request):
-        assert request.url.params["id"] == "55"
-        value = next(progress)
-        if value is not None:
-            return tb_ok({"id": 55, "download_state": "downloading", "progress": value, "files": []})
-        return tb_ok({"id": 55, "download_state": "completed", "download_present": True, "download_finished": True,
-                      "files": [{"id": 0, "name": "x/backup.rar", "short_name": "backup.rar", "size": 999}]})
-
-    def requestdl(request):
-        assert dict(request.url.params) == {"token": "TB", "web_id": "55", "file_id": "0"}
-        return tb_ok("https://store-1.tb-cdn.io/dld/backup.rar")
-
-    client, _ = mock({
-        ("GET", "api.torbox.app", "/v1/api/webdl/hosters"): tb_ok([
-            {"name": "Rapidgator", "domains": ["rapidgator.net", "rg.to"], "status": True},
-            {"name": "Aus", "domains": ["aus.example"], "status": False}]),
-        ("POST", "api.torbox.app", "/v1/api/webdl/createwebdownload"): create,
-        ("GET", "api.torbox.app", "/v1/api/webdl/mylist"): mylist,
-        ("GET", "api.torbox.app", "/v1/api/webdl/requestdl"): requestdl,
-    })
-    plugin, acc = TorBox(), account("torbox.app", api_key="TB")
-    assert run(plugin.refresh_hosts(client, acc)) == {"rapidgator.net", "rg.to"}
-    with pytest.raises(PreparingError, match="42%"):
-        run(plugin.resolve(client, RG, acc))
-    dd = run(plugin.resolve(client, RG, acc))
-    assert (dd.url, dd.name, dd.size) == ("https://store-1.tb-cdn.io/dld/backup.rar", "backup.rar", 999)
-    assert len(created) == 1  # Auftrag wird nicht doppelt angelegt
-
-
-def test_torbox_reuses_already_queued_job():
-    digest = hashlib.md5(RG.encode()).hexdigest()
-
-    def mylist(request):
-        if "id" in request.url.params:
-            return tb_ok({"id": 77, "download_state": "downloading", "progress": 0.1, "files": []})
-        return tb_ok([{"id": 76, "hash": "anders", "original_url": "https://x"}, {"id": 77, "hash": digest}])
-
-    client, _ = mock({
-        ("POST", "api.torbox.app", "/v1/api/webdl/createwebdownload"): httpx.Response(
-            400, json={"success": False, "error": "DIFF_ISSUE", "detail": "Download already queued.", "data": None}),
-        ("GET", "api.torbox.app", "/v1/api/webdl/mylist"): mylist,
-    })
-    plugin, acc = TorBox(), account("torbox.app", api_key="TB")
-    with pytest.raises(PreparingError):
-        run(plugin.resolve(client, RG, acc))
-    assert plugin._jobs[(acc.id, RG)] == 77
-
-
-@pytest.mark.parametrize("code,exc", [("BAD_TOKEN", AccountError), ("UNSUPPORTED_SITE", HostUnavailableError),
-                                      ("MONTHLY_LIMIT", TrafficLimitError),
-                                      ("DOWNLOAD_LIMIT_REACHED", HostUnavailableError)])
-def test_torbox_errors(code, exc):
-    client, _ = mock({("POST", "api.torbox.app", "/v1/api/webdl/createwebdownload"):
-                      httpx.Response(429, json={"success": False, "error": code, "detail": "x", "data": None})})
-    with pytest.raises(exc):
-        run(TorBox().resolve(client, RG, account("torbox.app", api_key="TB")))

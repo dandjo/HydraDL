@@ -33,7 +33,7 @@ MiB = 1024 * 1024
 RG = "https://rapidgator.net/file/"
 # Beispielmeldungen als Quelltext + Werte; übersetzt werden sie erst, wenn die Sprache geladen ist
 MESSAGES = {
-    "l3": ("TorBox is downloading the file to its server ({percent}%)", {"percent": 42}),
+    "l3": ("AllDebrid is preparing the link", {}),
     "l5": ("File not found (HTTP {code})", {"code": 404}),
     "l11": ("File no longer exists", {}),
     "l12": ("Will be downloaded via {service}", {"service": "AllDebrid"}),
@@ -51,7 +51,7 @@ queue = {
              {"url": "https://ddownload.com/abc2", "id": "l2", "name": "urlaub.part2.rar", "size": 1000 * MiB,
               "hoster": "ddownload.com", "state": "downloading", "downloaded": 420 * MiB},
              {"url": RG + "a" * 32, "id": "l3", "name": "urlaub.part3.rar", "size": 1000 * MiB,
-              "hoster": "rapidgator.net", "via": "TorBox", "state": "waiting", "retry_at": now + 9},
+              "hoster": "rapidgator.net", "via": "AllDebrid", "state": "waiting", "retry_at": now + 9},
              {"url": "https://ddownload.com/abc4", "id": "l4", "name": "urlaub.part4.rar", "size": 312 * MiB,
               "hoster": "ddownload.com", "state": "queued"},
              {"url": "https://ddownload.com/abc5", "id": "l5", "name": "urlaub.part5.rar", "size": 312 * MiB,
@@ -156,7 +156,7 @@ translations.apply(language)
 for acc in store.all():
     acc.message = message(acc.hoster) or acc.message
 bridge = Bridge()
-settings = Settings(download_dir=str(profile / "dl"), language=language)
+settings = Settings(download_dir=str(profile / "dl"), dlc_watch_dir=str(profile / "Downloads"), language=language)
 engine = Engine(settings, store, paths.data_dir() / "queue.json", bridge.post_events)
 engine._check_accounts = _no_check  # keine echten Kontoprüfungen
 engine._queue_extract = lambda pkg: None  # Beispiel-Entpacken bleibt stehen

@@ -64,8 +64,7 @@ def test_plugin_for_and_normalize(url, plugin, canonical):
 
 def test_multi_hosters_never_match_urls():
     assert hosters.plugin_for("https://real-debrid.com/d/ABC").name == "http"
-    assert [p.name for p in hosters.multi_hosters()] == ["real-debrid.com", "alldebrid.com", "premiumize.me",
-                                                       "torbox.app"]
+    assert [p.name for p in hosters.multi_hosters()] == ["real-debrid.com", "alldebrid.com", "premiumize.me"]
     names = [p.name for p in hosters.account_plugins()]
     assert names.index("nitroflare.com") < names.index("real-debrid.com")  # erst Hoster, dann Multi-Hoster
 

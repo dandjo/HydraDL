@@ -1,3 +1,4 @@
+import logging
 import shutil
 import subprocess
 import threading
@@ -159,3 +160,34 @@ def test_download_and_extract_multipart(make_engine, file_server, random_bytes, 
              message=f"Entpacken nicht fertig: {pkg.extract_state} {pkg.extract_message}")
     assert (tmp_path / "dl" / "archiv" / "inhalt.bin").read_bytes() == payload
     assert pkg.passwords[0] == "geheim"
+
+
+def test_watched_folder_imports_new_dlc_files(make_engine, file_server, tmp_path, monkeypatch, caplog):
+    from hydradl.core import engine as engine_mod
+    from hydradl.core.containers import ContainerLink, ContainerPackage
+
+    url = file_server.add("vortrag.mp4", b"x" * 1000)
+    watched = tmp_path / "browser"
+    watched.mkdir()
+    read = []
+
+    async def fake_read(path, client, service_url=""):
+        read.append(path.name)
+        return [ContainerPackage("Vortrag", [ContainerLink(url)])]
+
+    monkeypatch.setattr(engine_mod, "WATCH_INTERVAL", 0.05)
+    monkeypatch.setattr(engine_mod, "read_container", fake_read)
+    caplog.set_level(logging.INFO, logger="hydradl.core.engine")
+    eng, rec = make_engine(dlc_watch_dir=str(watched))  # ausgeschaltet
+    (watched / "vorher.dlc").write_bytes(b"vorher")
+    time.sleep(0.3)
+    assert read == []
+
+    eng.update_settings({"dlc_watch": True}).result(5)
+    wait_for(lambda: "Watching" in caplog.text, message="Ordner wird nicht beobachtet")
+    (watched / "vortrag.dlc").write_bytes(b"neu")
+    wait_for(lambda: [p.name for p in eng.packages] == ["Vortrag"], message="DLC nicht übernommen")
+    time.sleep(0.3)
+    assert read == ["vortrag.dlc"]  # vorhandene Datei bleibt außen vor, neue nur einmal
+    assert any("vortrag.dlc" in note for note in rec.notes())
+    assert (watched / "vortrag.dlc").exists()

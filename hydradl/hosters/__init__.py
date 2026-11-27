@@ -14,7 +14,6 @@ _MODULES = (
     ("realdebrid", "RealDebrid"),
     ("alldebrid", "AllDebrid"),
     ("premiumize", "Premiumize"),
-    ("torbox", "TorBox"),
 )
 _PLUGIN_CLASSES: list[type[HosterPlugin]] = []
 
