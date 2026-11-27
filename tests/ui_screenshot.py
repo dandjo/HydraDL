@@ -246,9 +246,11 @@ steps = [
     ("links-dialog", call("openAddLinks", "https://ddownload.com/abc\nhttps://rg.to/file/xyz")),
     ("package-dialog", lambda: (close_popups(), call("editPackage", "p4")())),
     ("downloads-narrow", lambda: (close_popups(), narrow(), page("downloads")())),
+    ("downloads-collapsed", lambda: win.findChild(QObject, "globalDrawer").setProperty("collapsed", True)),  # wie „Close Sidebar“
     # Sprachwechsel zur Laufzeit über die Einstellungen
     (f"switched-{switch_to}-settings",
-     lambda: (narrow(wide=True), bridge.saveSettings({"language": switch_to}), page("settings")())),
+     lambda: (win.findChild(QObject, "globalDrawer").setProperty("collapsed", False), narrow(wide=True),
+              bridge.saveSettings({"language": switch_to}), page("settings")())),
     (f"switched-{switch_to}-downloads", page("downloads")),
 ]
 step = {"i": 0}

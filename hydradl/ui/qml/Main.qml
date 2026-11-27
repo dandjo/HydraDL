@@ -54,13 +54,45 @@ Kirigami.ApplicationWindow {
 
     globalDrawer: Kirigami.GlobalDrawer {
         id: drawer
+        objectName: "globalDrawer"
         isMenu: false
         modal: false
         collapsible: true
         collapsed: !root.wideScreen
         showHeaderWhenCollapsed: true
         title: "HydraDL"
-        titleIcon: hydra.logoUrl
+        // Eigener Kopf: Kirigamis Standardkopf hat keinen Innenabstand, das Logo klebt am Fensterrand.
+        // Logo mittig über den Symbolen der Einträge, Titel bündig mit deren Beschriftung. Maße wie im
+        // KDE-Stil: Innenabstand mediumSpacing + smallSpacing, Symbol smallMedium, dann largeSpacing bis zum Text.
+        // Eingeklappt ist die Leiste so breit wie ein Eintrag mit Symbol, das Logo bleibt an seiner Stelle.
+        header: Item {
+            id: drawerHeader
+            readonly property real itemPadding: Kirigami.Units.mediumSpacing + Kirigami.Units.smallSpacing
+            readonly property real iconCenter: itemPadding + Kirigami.Units.iconSizes.smallMedium / 2
+            readonly property real textX: itemPadding + Kirigami.Units.iconSizes.smallMedium + Kirigami.Units.largeSpacing
+
+            implicitWidth: drawer.collapsed ? 2 * iconCenter
+                                            : textX + drawerTitle.implicitWidth + Kirigami.Units.largeSpacing
+            implicitHeight: Kirigami.Units.mediumSpacing + Math.max(drawerLogo.height, drawerTitle.implicitHeight)
+
+            Kirigami.Icon {
+                id: drawerLogo
+                source: hydra.logoUrl
+                width: Kirigami.Units.iconSizes.medium
+                height: width
+                x: drawerHeader.iconCenter - width / 2
+                y: Kirigami.Units.mediumSpacing
+            }
+            Kirigami.Heading {
+                id: drawerTitle
+                text: drawer.title
+                visible: !drawer.collapsed
+                elide: Text.ElideRight
+                x: drawerHeader.textX
+                width: Math.max(0, drawerHeader.width - x - Kirigami.Units.smallSpacing)
+                anchors.verticalCenter: drawerLogo.verticalCenter
+            }
+        }
         actions: [
             Kirigami.Action {
                 text: qsTr("Downloads")
