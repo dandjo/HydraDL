@@ -1,15 +1,17 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]  # SPDX-Lizenzangabe (PEP 639)
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "hydradl"
 version = "0.1.0"
-description = "Download-Manager für KDE Plasma: DLC-Container, Premium-Hoster, automatisches Entpacken"
+description = "Download-Manager für KDE Plasma und GNOME: DLC-Container, Premium-Hoster, automatisches Entpacken"
+license = "GPL-3.0-or-later"
+license-files = ["LICENSE"]
 requires-python = ">=3.11"
 # Unter Ubuntu aus den Systempaketen (python3-pyside6.*, python3-httpx, python3-keyring,
-# python3-cryptography); PySide6 muss zum System-Qt passen, damit Kirigami lädt.
-dependencies = ["PySide6>=6.6", "httpx>=0.27", "keyring>=24", "cryptography>=41"]
+# python3-jeepney, python3-cryptography); PySide6 muss zum System-Qt passen, damit Kirigami lädt.
+dependencies = ["PySide6>=6.6", "httpx>=0.27", "keyring>=24", "jeepney>=0.8", "cryptography>=41"]
 
 [project.scripts]
 hydradl = "hydradl.__main__:main"

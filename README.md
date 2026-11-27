@@ -138,3 +138,8 @@ QT_QPA_PLATFORM=offscreen python3 tests/ui_screenshot.py /tmp/shots de   # Scree
 - Qt vor 6.12 sendet Fenstersymbole unter Wayland mit falsch behandeltem Alpha (QTBUG-152458): Kanten
   wirken im Dock hell. HydraDL gleicht das beim Fenstersymbol aus (`window_icon()` in
   `hydradl/ui/app.py`); mit Qt 6.12 entfällt der Ausgleich von selbst.
+
+## Lizenz
+
+HydraDL ist freie Software unter der GNU General Public License, Version 3 oder (nach Wahl) jeder
+späteren Version (GPL-3.0-or-later). Das gilt auch für Logo und Übersetzungen. Wortlaut: [LICENSE](LICENSE).
