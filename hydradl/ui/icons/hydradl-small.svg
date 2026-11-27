@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- HydraDL-Logo, vereinfachte Fassung für 16–32 px (32er-Raster, kräftige Formen, ohne Feindetails) -->
+<!-- HydraDL logo, simplified version for 16–32 px (32 px grid, bold shapes, no fine details) -->
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="32" height="32" viewBox="0 0 32 32">
   <defs>
     <linearGradient id="bg" x1="6" y1="1" x2="26" y2="31" gradientUnits="userSpaceOnUse">
@@ -11,7 +11,7 @@
       <stop offset="0.45" stop-color="#34d8c2"/>
       <stop offset="1" stop-color="#14a495"/>
     </linearGradient>
-    <!-- Kopf im Profil, Blick nach +x, Ansatz am Hals = (0,0) -->
+    <!-- head in profile, facing +x, attached to the neck at (0,0) -->
     <path id="head" d="M -1.7,-2.3 C 0.8,-3.6 3.8,-3.4 6.8,-1.7 L 7.1,-0.5 L 3.9,0.1 L 6.5,1.3 C 4.5,2.7 1.2,2.9 -1.7,2.3 Z M 1.4,-2.9 L -2.6,-4.6 L -0.6,-2 Z"/>
   </defs>
 

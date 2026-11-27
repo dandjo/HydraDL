@@ -4,9 +4,9 @@ from hydradl.core.linkparse import extract_urls, guess_package_name, strip_archi
 
 
 def test_extract_urls_from_text():
-    text = """Teil 1: https://ddownload.com/abc123def456/backup.part1.rar,
-    (siehe https://example.org/x_(1).zip) und nochmal https://ddownload.com/abc123def456/backup.part1.rar.
-    <a href="https://ddl.to/zzz">link</a> ftp://nein.example"""
+    text = """Part 1: https://ddownload.com/abc123def456/backup.part1.rar,
+    (see https://example.org/x_(1).zip) and again https://ddownload.com/abc123def456/backup.part1.rar.
+    <a href="https://ddl.to/zzz">link</a> ftp://no.example"""
     assert extract_urls(text) == [
         "https://ddownload.com/abc123def456/backup.part1.rar",
         "https://example.org/x_(1).zip",
@@ -16,7 +16,7 @@ def test_extract_urls_from_text():
 
 @pytest.mark.parametrize("name,base", [
     ("backup.part01.rar", "backup"), ("backup.7z.001", "backup"), ("backup.z01", "backup"), ("backup.zip", "backup"),
-    ("backup.tar.gz", "backup"), ("backup.r00", "backup"), ("Urlaub.2026.mkv", "Urlaub.2026"),
+    ("backup.tar.gz", "backup"), ("backup.r00", "backup"), ("Holiday.2026.mkv", "Holiday.2026"),
 ])
 def test_strip_archive_suffix(name, base):
     assert strip_archive_suffix(name) == base
@@ -24,7 +24,7 @@ def test_strip_archive_suffix(name, base):
 
 def test_guess_package_name():
     assert guess_package_name(["a.part1.rar", "a.part2.rar"]) == "a"
-    assert guess_package_name(["Vortrag.Teil01.mp4", "Vortrag.Teil02.mp4"]) == "Vortrag.Teil0"
+    assert guess_package_name(["Talk.Part01.mp4", "Talk.Part02.mp4"]) == "Talk.Part0"
     assert guess_package_name([]) == "New package"
 
 

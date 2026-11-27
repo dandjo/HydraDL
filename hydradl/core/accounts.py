@@ -1,7 +1,7 @@
-"""Hoster-Konten. Geheimnisse (Passwort, API-Key) liegen im Schlüsselbund
-(KWallet, GNOME-Schlüsselbund o. Ä. über python-keyring), der Rest in ~/.config/hydradl/accounts.json.
-Ist kein Schlüsselbund verfügbar, landen die Geheimnisse ersatzweise in der
-JSON-Datei (Rechte 0600)."""
+"""Hoster accounts. Secrets (password, API key) live in the keyring
+(KWallet, GNOME Keyring or similar via python-keyring), the rest in ~/.config/hydradl/accounts.json.
+If no keyring is available, the secrets fall back to the
+JSON file (permissions 0600)."""
 
 from __future__ import annotations
 
@@ -27,16 +27,16 @@ class Account:
     hoster: str
     id: str = field(default_factory=new_id)
     enabled: bool = True
-    fields: dict[str, str] = field(default_factory=dict)  # nicht geheime Felder (z. B. username)
-    secrets: dict[str, str] = field(default_factory=dict, repr=False)  # nur im Speicher
-    # zuletzt abgefragter Status
+    fields: dict[str, str] = field(default_factory=dict)  # non-secret fields (e.g. username)
+    secrets: dict[str, str] = field(default_factory=dict, repr=False)  # in memory only
+    # last queried status
     valid: bool | None = None
     premium: bool = False
     expires: float | None = None
     traffic_left: int | None = None
     message: str = ""
     checked_at: float = 0.0
-    # Laufzeit: gesperrt bis (z. B. Traffic aufgebraucht)
+    # Runtime: blocked until (e.g. traffic used up)
     blocked_until: float = 0.0
 
     def get(self, key: str) -> str:
@@ -51,7 +51,7 @@ class Account:
         return self.enabled and self.valid is not False and self.blocked_until <= now
 
     def public_dict(self) -> dict[str, Any]:
-        """Für die Oberfläche – ohne Geheimnisse."""
+        """For the UI – without secrets."""
         return {
             "id": self.id, "hoster": self.hoster, "enabled": self.enabled, "label": self.label,
             "fields": dict(self.fields), "has_secrets": sorted(k for k, v in self.secrets.items() if v),
@@ -62,7 +62,7 @@ class Account:
 
 
 class _SecretBackend:
-    """python-keyring, mit Ersatz in der Datei, falls kein Schlüsselbund da ist."""
+    """python-keyring, with a file fallback if no keyring is available."""
 
     def __init__(self) -> None:
         self.available = False
@@ -73,7 +73,7 @@ class _SecretBackend:
             backend = keyring.get_keyring()
             self._keyring = keyring
             self.available = not isinstance(backend, fail.Keyring) and backend.priority > 0
-        except Exception as exc:  # pragma: no cover - abhängig vom System
+        except Exception as exc:  # pragma: no cover - system dependent
             log.warning("No keyring available: %s", exc)
 
     def get(self, account_id: str, key: str) -> str | None:
@@ -105,7 +105,7 @@ class _SecretBackend:
 
 
 class AccountStore:
-    """Thread-sicher; wird von Engine und Oberfläche benutzt."""
+    """Thread-safe; used by the engine and the UI."""
 
     def __init__(self, path: Path | None = None, use_keyring: bool = True) -> None:
         self.path = path or (paths.config_dir() / "accounts.json")
@@ -114,7 +114,7 @@ class AccountStore:
         self._secrets = _SecretBackend() if use_keyring else None
         self._loaded = False
 
-    # -- Laden/Speichern ---------------------------------------------------
+    # -- Load/save ---------------------------------------------------------
     def load(self) -> None:
         with self._lock:
             self._loaded = True
@@ -162,7 +162,7 @@ class AccountStore:
     def keyring_available(self) -> bool:
         return bool(self._secrets and self._secrets.available)
 
-    # -- Zugriff -------------------------------------------------------------
+    # -- Access --------------------------------------------------------------
     def all(self) -> list[Account]:
         with self._lock:
             return list(self._accounts)
@@ -172,14 +172,14 @@ class AccountStore:
             return next((a for a in self._accounts if a.id == account_id), None)
 
     def usable_for(self, hoster: str) -> list[Account]:
-        """Nutzbare Konten: Premium vor Free, sonst in der angelegten Reihenfolge."""
+        """Usable accounts: premium before free, otherwise in creation order."""
         with self._lock:
             candidates = [a for a in self._accounts if a.hoster == hoster and a.usable()]
             candidates.sort(key=lambda a: (not a.premium,))
             return candidates
 
     def for_hoster(self, hoster: str) -> Account | None:
-        """Bestes nutzbares Konto: Premium vor Free, dann das zuerst angelegte."""
+        """Best usable account: premium before free, then the one created first."""
         candidates = self.usable_for(hoster)
         return candidates[0] if candidates else None
 

@@ -1,10 +1,10 @@
-"""Real-Debrid (Multi-Hoster) über die offizielle REST-API 1.0.
+"""Real-Debrid (multi-hoster) via the official REST API 1.0.
 
-Doku: https://api.real-debrid.com/
-* Konto = privater API-Token (real-debrid.com/apitoken), als Bearer-Header.
-* ``/hosts/domains`` – unterstützte Domains, ``/unrestrict/link`` – Direktlink,
-  ``/unrestrict/check`` – Linkprüfung ohne Konto.
-* Limit: 250 Anfragen pro Minute.
+Docs: https://api.real-debrid.com/
+* Account = private API token (real-debrid.com/apitoken), sent as a Bearer header.
+* ``/hosts/domains`` – supported domains, ``/unrestrict/link`` – direct link,
+  ``/unrestrict/check`` – link check without an account.
+* Limit: 250 requests per minute.
 """
 
 from __future__ import annotations
@@ -91,7 +91,7 @@ class RealDebrid(MultiHosterPlugin):
             return HosterError(text)
         return TemporaryError(text, 300)
 
-    # -- Konto & Hoster ------------------------------------------------------
+    # -- Account & hosters ---------------------------------------------------
     async def account_info(self, client: httpx.AsyncClient, account: "Account") -> AccountInfo:
         data = await self._api(client, "GET", "user", account)
         data = data if isinstance(data, dict) else {}
@@ -108,7 +108,7 @@ class RealDebrid(MultiHosterPlugin):
             raise TemporaryError(_("Real-Debrid: hoster list unreadable"), 600)
         return [str(d) for d in data]
 
-    # -- Linkprüfung -------------------------------------------------------
+    # -- Link check --------------------------------------------------------
     async def check_links(self, client: httpx.AsyncClient, urls: Sequence[str],
                           account: "Account | None") -> list[LinkInfo]:
         sem = asyncio.Semaphore(4)
@@ -120,7 +120,7 @@ class RealDebrid(MultiHosterPlugin):
                                              headers={"User-Agent": API_UA})
                 except httpx.HTTPError as exc:
                     return LinkInfo(url, Availability.UNKNOWN, message=_("Check failed ({error})").format(error=type(exc).__name__))
-            if resp.status_code == 503:  # laut Doku: Datei nicht verfügbar
+            if resp.status_code == 503:  # per the docs: file not available
                 return LinkInfo(url, Availability.OFFLINE, message=_("File not available"))
             try:
                 data = resp.json()

@@ -64,7 +64,7 @@ Kirigami.Page {
         visible: hydra.collector.packageCount > 0
         treeModel: hydra.collector
         stateKey: "collector"
-        // Größe, Hoster, Status
+        // size, hoster, status
         fixedWidths: [Kirigami.Units.gridUnit * 6, Kirigami.Units.gridUnit * 11, Kirigami.Units.gridUnit * 18]
         onMenuRequested: ids => {
             page.menuIds = ids

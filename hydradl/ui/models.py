@@ -1,4 +1,4 @@
-"""Qt-Modelle für QML: Paketbaum (Paket → Links) und Kontenliste."""
+"""Qt models for QML: package tree (package → links) and account list."""
 
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ COLUMNS = {
               ("speed", N_("Speed")), ("eta", N_("Time Left")), ("status", N_("Status"))],
     "collector": [("name", N_("Name")), ("size", N_("Size")), ("hoster", N_("Hoster")), ("status", N_("Status"))],
 }
-# Spalten mit Zahlen: rechtsbündig (Inhalt und Kopf)
+# Columns with numbers: right-aligned (content and header)
 RIGHT_ALIGNED = frozenset({"size", "speed", "eta"})
 COLLECTOR_COUNTS = (("online", N_("{count} online")), ("offline", N_("{count} offline")),
                     ("unknown", N_("{count} unknown")), ("checking", N_("{count} being checked")),
@@ -54,7 +54,7 @@ class _PackageNode:
 
 
 class PackageTreeModel(QAbstractItemModel):
-    """Zwei Ebenen: Pakete (oben) und ihre Links (Kinder)."""
+    """Two levels: packages (top) and their links (children)."""
 
     linkCountChanged = Signal()
     packageCountChanged = Signal()
@@ -68,7 +68,7 @@ class PackageTreeModel(QAbstractItemModel):
         self._row_of: dict[str, int] = {}
         self._keys = itertools.count(1)
 
-    # -- Qt-Schnittstelle --------------------------------------------------
+    # -- Qt interface ------------------------------------------------------
     def roleNames(self) -> dict[int, QByteArray]:
         return {k: QByteArray(v) for k, v in _ROLE_NAMES.items()}
 
@@ -117,7 +117,7 @@ class PackageTreeModel(QAbstractItemModel):
         return self.columnKey(section) in RIGHT_ALIGNED
 
     def retranslate(self) -> None:
-        """Nach einem Sprachwechsel alle Texte neu anfordern (ohne Reset, damit Auf-/Zuklappen bleibt)."""
+        """After a language change, request all texts again (without a reset, so expand/collapse state stays)."""
         last = len(self._columns) - 1
         self.headerDataChanged.emit(Qt.Horizontal, 0, last)
         for row, node in enumerate(self._packages):
@@ -138,7 +138,7 @@ class PackageTreeModel(QAbstractItemModel):
             return None
         return self._link_data(node, node.links[index.row()], key, role)
 
-    # -- Darstellung ---------------------------------------------------------
+    # -- Presentation --------------------------------------------------------
     def _package_data(self, node: _PackageNode, key: str, role: int) -> Any:
         p = node.data
         if role == KIND_ROLE:
@@ -237,7 +237,7 @@ class PackageTreeModel(QAbstractItemModel):
             return fmt.link_status(l)
         return ""
 
-    # -- Aktualisierung aus Engine-Ereignissen --------------------------------
+    # -- Updates from engine events --------------------------------
     def _reindex(self) -> None:
         self._row_of = {n.data["id"]: i for i, n in enumerate(self._packages)}
 
@@ -320,7 +320,7 @@ class PackageTreeModel(QAbstractItemModel):
         return True
 
     def refresh_waiting(self) -> None:
-        """Countdown der wartenden Links aktualisieren (jede Sekunde)."""
+        """Update the countdown of waiting links (every second)."""
         col = next((i for i, column in enumerate(self._columns) if column[0] == "status"), None)
         if col is None:
             return
@@ -330,7 +330,7 @@ class PackageTreeModel(QAbstractItemModel):
                     idx = self.createIndex(lrow, col, node.key)
                     self.dataChanged.emit(idx, idx, [Qt.DisplayRole])
 
-    # -- Abfragen aus QML ------------------------------------------------------
+    # -- Queries from QML ------------------------------------------------------
     def _get_link_count(self) -> int:
         return sum(len(n.links) for n in self._packages)
 
@@ -346,7 +346,7 @@ class PackageTreeModel(QAbstractItemModel):
 
     @Slot("QVariantList", result="QStringList")
     def idsForIndexes(self, indexes: list) -> list[str]:
-        """Eindeutige Item-IDs (Paket oder Link) zu ausgewählten Indizes, in Reihenfolge."""
+        """Unique item IDs (package or link) for selected indexes, in order."""
         out: dict[str, None] = {}
         for idx in indexes:
             if isinstance(idx, QPersistentModelIndex):
@@ -359,7 +359,7 @@ class PackageTreeModel(QAbstractItemModel):
 
     @Slot("QStringList", result="QStringList")
     def packageIdsFor(self, item_ids: list[str]) -> list[str]:
-        """Paket-IDs zu Paket- oder Link-IDs."""
+        """Package IDs for package or link IDs."""
         wanted = set(item_ids)
         out: dict[str, None] = {}
         for node in self._packages:
@@ -369,7 +369,7 @@ class PackageTreeModel(QAbstractItemModel):
 
     @Slot("QStringList", result="QStringList")
     def linkIdsFor(self, item_ids: list[str]) -> list[str]:
-        """Link-IDs zu Paket- oder Link-IDs (Pakete werden zu all ihren Links)."""
+        """Link IDs for package or link IDs (packages expand to all their links)."""
         wanted = set(item_ids)
         out: dict[str, None] = {}
         for node in self._packages:
@@ -472,6 +472,6 @@ class AccountsModel(QAbstractListModel):
             if a.get("checked_at"):
                 parts.append(_("checked {time}").format(time=fmt.date_time(a["checked_at"])))
             if a.get("valid") and a.get("premium") and a.get("message"):
-                parts.append(a["message"])  # z. B. Fair-Use-Stand
+                parts.append(a["message"])  # e.g. fair-use status
             return " · ".join(parts)
         return None

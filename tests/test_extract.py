@@ -1,4 +1,4 @@
-"""Tests für hydradl.core.extract."""
+"""Tests for hydradl.core.extract."""
 
 from __future__ import annotations
 
@@ -26,22 +26,22 @@ from hydradl.core.extract import (
 
 SZ = find_7z()
 ZIP = shutil.which("zip")
-need_7z = pytest.mark.skipif(SZ is None, reason="7z fehlt")
-need_zip = pytest.mark.skipif(SZ is None or ZIP is None, reason="7z/zip fehlt")
+need_7z = pytest.mark.skipif(SZ is None, reason="7z missing")
+need_zip = pytest.mark.skipif(SZ is None or ZIP is None, reason="7z/zip missing")
 
 
 def g(names):
     return {x.first: x for x in group_archives(names)}
 
 
-# ---------------------------------------------------------------- Gruppierung
+#------------------------------------------------------------------- Grouping
 
 
 def test_rar_part_variants():
     for w in (1, 2, 3):
         names = [f"backup.part{i:0{w}d}.rar" for i in (1, 2, 10, 3)]
         (grp,) = group_archives(names)
-        assert grp.kind == "rar-part" and grp.complete is False  # 4..9 fehlen
+        assert grp.kind == "rar-part" and grp.complete is False  # 4..9 missing
         assert grp.first == f"backup.part{1:0{w}d}.rar"
         assert grp.base == "backup"
         assert grp.volumes[:2] == tuple(f"backup.part{i:0{w}d}.rar" for i in (1, 2))
@@ -125,7 +125,7 @@ def test_two_sets_same_dir():
     assert [x.base for x in groups] == ["a", "b"]
 
 
-# ------------------------------------------------------------ echte Archive
+#------------------------------------------------------------- real archives
 
 
 def sh(*args, cwd):
@@ -142,7 +142,7 @@ def src(tmp_path):
     d = tmp_path / "src"
     d.mkdir()
     rnd(d / "data.bin", 350_000)
-    (d / "hallo.txt").write_text("Hallo Welt\n")
+    (d / "hello.txt").write_text("Hello world\n")
     return d
 
 
@@ -152,7 +152,7 @@ def out(tmp_path):
 
 
 def same(out: Path, src: Path):
-    for f in ("data.bin", "hallo.txt"):
+    for f in ("data.bin", "hello.txt"):
         assert (out / f).read_bytes() == (src / f).read_bytes()
 
 
@@ -165,10 +165,10 @@ def mk(tmp_path, *args):
 @need_7z
 def test_plain_zip(tmp_path, src, out):
     arc = mk(tmp_path)
-    sh(SZ, "a", "-tzip", str(arc / "p.zip"), "data.bin", "hallo.txt", cwd=src)
+    sh(SZ, "a", "-tzip", str(arc / "p.zip"), "data.bin", "hello.txt", cwd=src)
     info = asyncio.run(probe(arc / "p.zip"))
     assert (info.encrypted, info.headers_encrypted, info.files) == (False, False, 2)
-    assert info.total_size == 350_000 + 11
+    assert info.total_size == 350_000 + len("Hello world\n")
     calls = []
     pw = asyncio.run(extract(arc / "p.zip", out, passwords=["x"], progress=calls.append))
     assert pw is None
@@ -180,14 +180,14 @@ def test_plain_zip(tmp_path, src, out):
 def test_zip_password(tmp_path, src, out):
     arc = mk(tmp_path)
     z = arc / "pw.zip"
-    sh(SZ, "a", "-tzip", "-pgeheim", str(z), "data.bin", "hallo.txt", cwd=src)
+    sh(SZ, "a", "-tzip", "-psecret", str(z), "data.bin", "hello.txt", cwd=src)
     info = asyncio.run(probe(z))
     assert info.encrypted and not info.headers_encrypted
-    assert asyncio.run(find_password(z, ["", "falsch", "falsch", "geheim"])) == "geheim"
-    assert asyncio.run(extract(z, out, passwords=["falsch", "geheim"])) == "geheim"
+    assert asyncio.run(find_password(z, ["", "wrong", "wrong", "secret"])) == "secret"
+    assert asyncio.run(extract(z, out, passwords=["wrong", "secret"])) == "secret"
     same(out, src)
     with pytest.raises(WrongPasswordError):
-        asyncio.run(extract(z, tmp_path / "o2", passwords=["falsch"]))
+        asyncio.run(extract(z, tmp_path / "o2", passwords=["wrong"]))
     with pytest.raises(WrongPasswordError):
         asyncio.run(extract(z, tmp_path / "o3"))
     with pytest.raises(WrongPasswordError):
@@ -198,24 +198,24 @@ def test_zip_password(tmp_path, src, out):
 def test_7z_encrypted_headers(tmp_path, src, out):
     arc = mk(tmp_path)
     z = arc / "h.7z"
-    sh(SZ, "a", "-t7z", "-mhe=on", "-pgeheim", str(z), "data.bin", "hallo.txt", cwd=src)
+    sh(SZ, "a", "-t7z", "-mhe=on", "-psecret", str(z), "data.bin", "hello.txt", cwd=src)
     with pytest.raises(WrongPasswordError):
         asyncio.run(probe(z))
-    info = asyncio.run(probe(z, "geheim"))
+    info = asyncio.run(probe(z, "secret"))
     assert info.headers_encrypted and info.encrypted and info.files == 2
-    assert asyncio.run(find_password(z, ["falsch", "geheim"])) == "geheim"
+    assert asyncio.run(find_password(z, ["wrong", "secret"])) == "secret"
     with pytest.raises(WrongPasswordError):
-        asyncio.run(find_password(z, ["falsch"]))
+        asyncio.run(find_password(z, ["wrong"]))
     with pytest.raises(WrongPasswordError):
         asyncio.run(find_password(z, []))
-    assert asyncio.run(extract(z, out, passwords=["falsch", "geheim"])) == "geheim"
+    assert asyncio.run(extract(z, out, passwords=["wrong", "secret"])) == "secret"
     same(out, src)
 
 
 @need_7z
 def test_7z_split_and_missing(tmp_path, src, out):
     arc = mk(tmp_path)
-    sh(SZ, "a", "-t7z", "-mx0", "-v100k", str(arc / "s.7z"), "data.bin", "hallo.txt", cwd=src)
+    sh(SZ, "a", "-t7z", "-mx0", "-v100k", str(arc / "s.7z"), "data.bin", "hello.txt", cwd=src)
     names = sorted(p.name for p in arc.iterdir())
     assert len(names) >= 3 and names[0] == "s.7z.001"
     (grp,) = group_archives(names)
@@ -232,12 +232,12 @@ def test_7z_split_and_missing(tmp_path, src, out):
 @need_zip
 def test_zip_split(tmp_path, src, out):
     arc = mk(tmp_path)
-    sh(ZIP, "-q", "-s", "100k", str(arc / "z.zip"), "data.bin", "hallo.txt", cwd=src)
+    sh(ZIP, "-q", "-s", "100k", str(arc / "z.zip"), "data.bin", "hello.txt", cwd=src)
     names = sorted(p.name for p in arc.iterdir())
     assert "z.z01" in names
     (grp,) = group_archives(names)
     assert grp.kind == "zip-split" and grp.complete and grp.first == "z.zip"
-    # 7z öffnet das gesplittete ZIP direkt über .zip
+    # 7z opens the split ZIP directly via .zip
     assert asyncio.run(extract(arc / "z.zip", out)) is None
     same(out, src)
     (arc / "z.z02").unlink()
@@ -249,15 +249,15 @@ def test_zip_split(tmp_path, src, out):
 def test_overwrite_modes(tmp_path, src, out):
     arc = mk(tmp_path)
     z = arc / "o.zip"
-    sh(SZ, "a", "-tzip", str(z), "hallo.txt", cwd=src)
+    sh(SZ, "a", "-tzip", str(z), "hello.txt", cwd=src)
     out.mkdir()
-    (out / "hallo.txt").write_text("alt")
+    (out / "hello.txt").write_text("alt")
     asyncio.run(extract(z, out, overwrite="skip"))
-    assert (out / "hallo.txt").read_text() == "alt"
+    assert (out / "hello.txt").read_text() == "alt"
     asyncio.run(extract(z, out, overwrite="rename"))
     assert len(list(out.iterdir())) == 2
     asyncio.run(extract(z, out, overwrite="overwrite"))
-    assert (out / "hallo.txt").read_text() == "Hallo Welt\n"
+    assert (out / "hello.txt").read_text() == "Hello world\n"
     with pytest.raises(ExtractError):
         asyncio.run(extract(z, out, overwrite="bogus"))
 

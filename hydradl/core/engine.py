@@ -1,22 +1,22 @@
-"""Download-Engine.
+"""Download engine.
 
-Läuft in einem eigenen Thread mit eigener asyncio-Schleife und besitzt den
-gesamten Zustand (Pakete, Links). Die Oberfläche ruft nur die öffentlichen,
-thread-sicheren Methoden auf und erhält Änderungen gebündelt (alle 250 ms)
-über den Callback ``on_events`` als Liste von Tupeln:
+Runs in its own thread with its own asyncio loop and owns the entire
+state (packages, links). The UI only calls the public, thread-safe
+methods and receives changes in batches (every 250 ms) through the
+``on_events`` callback as a list of tuples:
 
-    ("reset", [paket_dict_mit_links, ...])
-    ("package_added", paket_dict_mit_links)
-    ("package_removed", paket_id)
-    ("package", paket_dict_ohne_links)          # Aktualisierung
-    ("link_removed", paket_id, link_id)
-    ("link", paket_id, link_dict)                # Aktualisierung
+    ("reset", [package_dict_with_links, ...])
+    ("package_added", package_dict_with_links)
+    ("package_removed", package_id)
+    ("package", package_dict_without_links)     # update
+    ("link_removed", package_id, link_id)
+    ("link", package_id, link_dict)              # update
     ("running", bool)
     ("stats", {"speed": float, "active": int, "queued": int, "running": bool})
     ("accounts", [account_public_dict, ...])
     ("notify", level, text)                      # level: info|success|warning|error
 
-Der Callback wird im Engine-Thread aufgerufen.
+The callback is invoked in the engine thread.
 """
 
 from __future__ import annotations
@@ -58,20 +58,20 @@ FLUSH_INTERVAL = 0.25
 SAVE_INTERVAL = 10.0
 SPEED_WINDOW = 0.5
 MAX_BACKOFF = 1800.0
-HOSTS_INTERVAL = 300.0  # so oft wird geprüft, ob Hosterlisten der Multi-Hoster veraltet sind
-LINK_BLOCK = 3600.0  # so lange wird ein Multi-Hoster für einen Link übergangen, der dort scheiterte
-WATCH_INTERVAL = 2.0  # Abfrage des beobachteten Ordners auf neue DLC-Dateien
+HOSTS_INTERVAL = 300.0  # how often to check whether the multi-hosters' hoster lists are outdated
+LINK_BLOCK = 3600.0  # how long a multi-hoster is skipped for a link that failed there
+WATCH_INTERVAL = 2.0  # polling of the watched folder for new DLC files
 
 
 @dataclass
 class _Route:
-    """Weg, auf dem ein Link geladen wird."""
-    plugin: HosterPlugin  # löst den Link auf (Hoster-Plugin oder Multi-Hoster)
+    """Route by which a link is downloaded."""
+    plugin: HosterPlugin  # resolves the link (hoster plugin or multi-hoster)
     account: Account | None
-    url: str  # an ``plugin.resolve`` übergebener Link
-    key: str  # Zähler für ``max_parallel``
-    via: str = ""  # Anzeigename des Multi-Hosters
-    target: str = ""  # gesperrter Hoster beim Multi-Hoster (Plugin-Name oder Domain)
+    url: str  # link passed to ``plugin.resolve``
+    key: str  # counter for ``max_parallel``
+    via: str = ""  # display name of the multi-hoster
+    target: str = ""  # blocked hoster at the multi-hoster (plugin name or domain)
 
 
 class Engine:
@@ -91,9 +91,9 @@ class Engine:
         self._links: dict[str, tuple[Package, Link]] = {}
         self.running = False
         self._tasks: dict[str, asyncio.Task] = {}
-        self._task_keys: dict[str, str] = {}  # Link-ID -> Zähler für max_parallel
-        self._host_blocks: dict[tuple[str, str], float] = {}  # (Multi-Hoster, Hoster) -> bis
-        self._link_blocks: dict[tuple[str, str], float] = {}  # (Link-ID, Multi-Hoster) -> bis
+        self._task_keys: dict[str, str] = {}  # link ID -> counter for max_parallel
+        self._host_blocks: dict[tuple[str, str], float] = {}  # (multi-hoster, hoster) -> until
+        self._link_blocks: dict[tuple[str, str], float] = {}  # (link ID, multi-hoster) -> until
         self._cancel_reason: dict[str, str] = {}
         self._speed: dict[str, tuple[float, int]] = {}
         self._attempt_start: dict[str, int] = {}
@@ -106,7 +106,7 @@ class Engine:
         self._last_stats: dict | None = None
 
     # ======================================================================
-    # Thread-Steuerung (aus dem GUI-Thread)
+    # Thread control (from the GUI thread)
     # ======================================================================
     def start(self) -> None:
         ready = threading.Event()
@@ -136,12 +136,12 @@ class Engine:
             return
         try:
             self.loop.call_soon_threadsafe(self._stop_event.set)
-        except RuntimeError:  # Schleife schon beendet
+        except RuntimeError:  # loop already stopped
             return
         self._thread.join(timeout)
 
     def _call(self, fn: Callable[..., Any], *args: Any, **kwargs: Any) -> concurrent.futures.Future:
-        """Führt fn im Engine-Thread aus (auch Coroutine-Funktionen)."""
+        """Runs fn in the engine thread (coroutine functions too)."""
         async def runner() -> Any:
             try:
                 result = fn(*args, **kwargs)
@@ -159,7 +159,7 @@ class Engine:
         return asyncio.run_coroutine_threadsafe(runner(), self.loop)
 
     # ======================================================================
-    # Öffentliche Befehle (thread-sicher, geben concurrent Futures zurück)
+    # Public commands (thread-safe, return concurrent futures)
     # ======================================================================
     def import_files(self, paths: Iterable[str | Path]):
         return self._call(self._import_files, [Path(p) for p in paths])
@@ -216,12 +216,12 @@ class Engine:
         return self._call(self._check_accounts, list(account_ids) if account_ids is not None else None)
 
     def package_folder(self, package_id: str) -> str:
-        """Nur lesend; darf aus jedem Thread gerufen werden."""
+        """Read-only; may be called from any thread."""
         pkg = self._pkg(package_id)
         return str(self._folder(pkg)) if pkg else ""
 
     # ======================================================================
-    # Hauptschleife
+    # Main loop
     # ======================================================================
     async def _main(self, ready: threading.Event) -> None:
         self._stop_event = asyncio.Event()
@@ -254,7 +254,7 @@ class Engine:
 
         await self._stop_event.wait()
 
-        # --- Herunterfahren ---
+        # --- Shutdown ---
         self._shutting_down = True
         was_running = self.running
         tasks = list(self._tasks.values())
@@ -267,7 +267,7 @@ class Engine:
         self.running = was_running
         self._save()
         try:
-            self.accounts.save()  # vom Server erneuerte Sitzungs-Cookies sichern
+            self.accounts.save()  # save session cookies renewed by the server
         except OSError as exc:
             log.error("Accounts not saved: %s", exc)
         for plugin in hosters.plugins():
@@ -296,7 +296,7 @@ class Engine:
             log.error("Could not save package list: %s", exc)
 
     # ======================================================================
-    # Ereignisse an die Oberfläche
+    # Events to the UI
     # ======================================================================
     def _flush(self) -> None:
         ops, self._ops = self._ops, []
@@ -341,7 +341,7 @@ class Engine:
         self._ops.append(("notify", level, text))
 
     # ======================================================================
-    # Verwaltung der Pakete
+    # Package management
     # ======================================================================
     def _register(self, pkg: Package, index: int | None = None) -> None:
         if index is None:
@@ -365,7 +365,7 @@ class Engine:
         if pkg.folder:
             return Path(pkg.folder)
         base = Path(self.settings.download_dir).expanduser()
-        return base / sanitize_filename(pkg.name, "Paket") if self.settings.package_subfolder else base
+        return base / sanitize_filename(pkg.name, "Package") if self.settings.package_subfolder else base
 
     def _known_urls(self) -> set[str]:
         out = set()
@@ -380,7 +380,7 @@ class Engine:
             plugin = hosters.plugin_for(link.url)
             link.hoster = plugin.name if plugin else ""
             if plugin is not None and plugin.generic:
-                # direkte Links: Domain anzeigen (z. B. auch für Hoster, die ein Multi-Hoster lädt)
+                # direct links: show the domain (e.g. also for hosters that a multi-hoster downloads)
                 link.hoster = next(iter(domain_candidates(link.url)), plugin.name)
             if link.name:
                 link.name = sanitize_filename(link.name)
@@ -388,7 +388,7 @@ class Engine:
                        comment=comment, source=source, auto_name=auto_name)
 
     def _add_package(self, pkg: Package) -> Package | None:
-        """Fügt ein Paket hinzu und lässt bereits bekannte Links weg."""
+        """Adds a package and omits links that are already known."""
         known = self._known_urls()
         fresh = []
         for link in pkg.links:
@@ -464,7 +464,7 @@ class Engine:
                 else:
                     link.state = LinkState.QUEUED
                     link.message = ""
-            # in der Oberfläche wechselt das Paket die Liste
+            # in the UI the package moves to the other list
             self.packages.remove(pkg)
             self.packages.append(pkg)
             self._ops.append(("package_removed", pkg.id))
@@ -531,7 +531,7 @@ class Engine:
             self._notify("info", _("Removed {count} offline links").format(count=len(ids)))
 
     def _delete_link_files(self, pkg: Package, links: list[Link], delete_finished: bool) -> None:
-        """Teildateien immer löschen, fertige Dateien nur auf Wunsch."""
+        """Always delete partial files, finished files only on request."""
         if pkg.stage != Stage.QUEUE:
             return
         folder = self._folder(pkg)
@@ -633,7 +633,7 @@ class Engine:
         return self.settings.to_dict()
 
     # ======================================================================
-    # Konten
+    # Accounts
     # ======================================================================
     def _emit_accounts(self) -> None:
         self._ops.append(("accounts", [a.public_dict() for a in self.accounts.all()]))
@@ -702,10 +702,10 @@ class Engine:
             log.warning("Host list of %s not available: %s", plugin.name, exc)
 
     async def _watch_loop(self) -> None:
-        """Neue .dlc-Dateien im beobachteten Ordner importieren (Einstellung dlc_watch).
+        """Import new .dlc files in the watched folder (setting dlc_watch).
 
-        Beim Einschalten oder Ordnerwechsel gelten die vorhandenen Dateien als bekannt; importiert wird
-        nur, was danach erscheint. Fehler meldet _import_files wie beim Import von Hand.
+        When switched on or when the folder changes, existing files count as known; only what appears
+        afterwards is imported. Errors are reported by _import_files as with a manual import.
         """
         watch: FolderWatch | None = None
         while True:
@@ -723,7 +723,7 @@ class Engine:
             await asyncio.sleep(WATCH_INTERVAL)
 
     async def _hosts_loop(self) -> None:
-        """Hosterlisten der Multi-Hoster aktuell halten."""
+        """Keep the multi-hosters' hoster lists up to date."""
         while True:
             await asyncio.sleep(HOSTS_INTERVAL)
             refreshed = False
@@ -742,7 +742,7 @@ class Engine:
                 self._wake.set()
 
     # ======================================================================
-    # Linkprüfung (Linksammler)
+    # Link check (link collector)
     # ======================================================================
     async def _checker_loop(self) -> None:
         while True:
@@ -761,7 +761,7 @@ class Engine:
                     plugin = hosters.plugin_for(link.url)
                     key = plugin.name if plugin else ""
                     if plugin is not None and plugin.generic:
-                        # unbekannter Hoster, den ein Multi-Hoster lädt: dort prüfen
+                        # unknown hoster that a multi-hoster downloads: check there
                         multi = self._multi_route(link, plugin)
                         if multi is not None:
                             key = multi.plugin.name
@@ -798,7 +798,7 @@ class Engine:
             by_url = {i.url: i for i in infos}
             for pkg, link in batch:
                 if link.state != LinkState.CHECKING:
-                    continue  # inzwischen entfernt/verschoben
+                    continue  # meanwhile removed/moved
                 info = by_url.get(link.url)
                 if info is None:
                     link.state, link.message = LinkState.UNKNOWN, _("No response from the host")
@@ -812,7 +812,7 @@ class Engine:
                 self._touch(pkg, link)
 
     def _finish_auto_names(self) -> None:
-        """Automatisch benannte Pakete nach der Prüfung benennen und nach Dateinamen aufteilen."""
+        """Name automatically named packages after the check and split them by file name."""
         for pkg in list(self.packages):
             if not pkg.auto_name or pkg.stage != Stage.COLLECTOR:
                 continue
@@ -828,7 +828,7 @@ class Engine:
                 pkg.name = guess_package_name([l.name for l in pkg.links], pkg.name)
                 self._touch(pkg)
                 continue
-            # Aufteilen: ein Paket je Dateistamm, Links ohne Namen bleiben im ersten
+            # Split: one package per file stem; links without a name stay in the first
             index = self.packages.index(pkg)
             self._unregister(pkg)
             self._ops.append(("package_removed", pkg.id))
@@ -857,8 +857,8 @@ class Engine:
                     log.exception("Scheduler error")
 
     def _route(self, link: Link) -> _Route | str | None:
-        """Weg für einen Link: eigenes Premium-Konto, sonst ein Multi-Hoster, sonst ein
-        Free-/ungeprüftes Konto bzw. der Hoster ohne Konto. Text = warten (Grund)."""
+        """Route for a link: own premium account, otherwise a multi-hoster, otherwise a
+        free/unchecked account or the hoster without an account. Text = wait (reason)."""
         plugin = hosters.plugin_for(link.url)
         if plugin is None:
             return None
@@ -875,7 +875,7 @@ class Engine:
         return _("Waiting for a {hoster} account or a multi-hoster").format(hoster=plugin.display_name())
 
     def _multi_route(self, link: Link, plugin: HosterPlugin) -> _Route | None:
-        """Erster Multi-Hoster mit nutzbarem Konto, der den Hoster des Links lädt."""
+        """First multi-hoster with a usable account that downloads the link's hoster."""
         multis = hosters.multi_hosters()
         if not multis:
             return None
@@ -888,7 +888,7 @@ class Engine:
                 continue
             for acc in self.accounts.usable_for(mh.name):
                 if acc.valid and not acc.premium:
-                    continue  # bekanntermaßen ohne Premium
+                    continue  # known to have no premium
                 hosts = mh.cached_hosts(acc)
                 domain = next((d for d in domains if d in hosts), None)
                 if domain is None:
@@ -1012,7 +1012,7 @@ class Engine:
             link.state, link.message = LinkState.QUEUED, str(exc)
         except PreparingError as exc:
             self._retry_later(pkg, link, str(exc), exc.retry_after, count=False)
-        except AccountUnavailableError as exc:  # auch TrafficLimitError
+        except AccountUnavailableError as exc:  # also TrafficLimitError
             if account is not None:
                 account.blocked_until = time.time() + exc.retry_after
                 self._emit_accounts()
@@ -1029,7 +1029,7 @@ class Engine:
             self._retry_later(pkg, link, _("Network error: {error}").format(error=type(exc).__name__), 30)
         except HosterError as exc:
             if route.via:
-                # beim Multi-Hoster gescheitert: für diesen Link eine Weile übergehen
+                # failed at the multi-hoster: skip it for this link for a while
                 self._link_blocks[(link.id, plugin.name)] = time.time() + LINK_BLOCK
                 if isinstance(self._route(link), _Route):
                     link.state, link.message = LinkState.QUEUED, _("{error} – trying another route").format(error=exc)
@@ -1037,7 +1037,7 @@ class Engine:
                     self._fail(pkg, link, str(exc))
             else:
                 self._fail(pkg, link, str(exc))
-        except extractor.ExtractError as exc:  # pragma: no cover - nicht erwartet
+        except extractor.ExtractError as exc:  # pragma: no cover - not expected
             self._fail(pkg, link, str(exc))
         except Exception as exc:
             log.exception("Download %s failed", link.url)
@@ -1057,21 +1057,21 @@ class Engine:
         log.info("Failed: %s – %s", link.url, message)
 
     def _retry_elsewhere(self, pkg: Package, link: Link, message: str, retry_after: float) -> None:
-        """Konto/Multi-Hoster gesperrt: gleich einen anderen Weg nehmen, sonst warten."""
+        """Account/multi-hoster blocked: take another route right away, otherwise wait."""
         delay = 2.0 if isinstance(self._route(link), _Route) else retry_after
         self._retry_later(pkg, link, message, delay, count=False)
 
     def _retry_later(self, pkg: Package, link: Link, message: str, retry_after: float, count: bool = True) -> None:
         if count:
             if link.downloaded > self._attempt_start.get(link.id, link.downloaded):
-                link.attempts = 0  # es ging voran: Zähler zurücksetzen
+                link.attempts = 0  # progress was made: reset the counter
             link.attempts += 1
             if link.attempts > self.settings.max_retries:
                 self._fail(pkg, link, _("{message} (after {count} attempts)").format(message=message, count=link.attempts - 1))
                 return
             delay = min(MAX_BACKOFF, max(1.0, retry_after) * (2 ** max(0, link.attempts - 1)))
         else:
-            delay = min(MAX_BACKOFF, max(1.0, retry_after))  # kein Fehlversuch: ohne Verdopplung
+            delay = min(MAX_BACKOFF, max(1.0, retry_after))  # not a failed attempt: no doubling
         link.state, link.message = LinkState.WAITING, message
         link.retry_at = time.time() + delay
 
@@ -1084,7 +1084,7 @@ class Engine:
             self._queue_extract(pkg)
 
     # ======================================================================
-    # Entpacken
+    # Extraction
     # ======================================================================
     def _queue_extract(self, pkg: Package) -> None:
         if pkg.id in self._extract_pending:
@@ -1097,7 +1097,7 @@ class Engine:
         if not pkg:
             return
         if pkg.extract_state == ExtractState.DONE:
-            pkg.extracted.clear()  # ausdrücklich erneut entpacken
+            pkg.extracted.clear()  # explicitly extract again
         if pkg.extract_state != ExtractState.RUNNING:
             pkg.extract_state, pkg.extract_message = ExtractState.NONE, ""
         self._touch(pkg)
@@ -1138,13 +1138,13 @@ class Engine:
             if not all(v in done for v in group.volumes):
                 continue
             if not group.complete and not all_done:
-                continue  # Nummerierung lückenhaft – evtl. kommen noch Teile
+                continue  # numbering has gaps – more parts may still arrive
             if any(not (folder / v).exists() for v in group.volumes):
                 pkg.extract_state = ExtractState.FAILED
                 pkg.extract_message = _("{name}: archive parts are missing on disk").format(name=group.first)
                 self._touch(pkg)
                 return
-            dest = folder / sanitize_filename(group.base, "entpackt") if self.settings.extract_subfolder else folder
+            dest = folder / sanitize_filename(group.base, "extracted") if self.settings.extract_subfolder else folder
             pkg.extract_state, pkg.extract_progress = ExtractState.RUNNING, 0.0
             pkg.extract_message = _("Extracting {name}").format(name=group.first)
             self._touch(pkg)

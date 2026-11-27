@@ -1,10 +1,10 @@
-"""Premiumize.me (Multi-Hoster) über die offizielle API.
+"""Premiumize.me (multi-hoster) via the official API.
 
-Doku: https://www.premiumize.me/api
-* Konto = API-Key (premiumize.me/account), als Bearer-Header.
-* ``services/list`` – unterstützte Dienste (``directdl`` plus Alias-Domains),
-  ``transfer/directdl`` – sofort ladbarer Direktlink, ``account/info`` – Status.
-* Fehler kommen mit HTTP 200 und einem festen Code-String (z. B. ``service_down``).
+Docs: https://www.premiumize.me/api
+* Account = API key (premiumize.me/account), sent as a Bearer header.
+* ``services/list`` – supported services (``directdl`` plus alias domains),
+  ``transfer/directdl`` – immediately downloadable direct link, ``account/info`` – status.
+* Errors come with HTTP 200 and a fixed code string (e.g. ``service_down``).
 """
 
 from __future__ import annotations
@@ -77,7 +77,7 @@ class Premiumize(MultiHosterPlugin):
             return HosterError(text)
         return TemporaryError(text, 600)
 
-    # -- Konto & Hoster ------------------------------------------------------
+    # -- Account & hosters ---------------------------------------------------
     async def account_info(self, client: httpx.AsyncClient, account: "Account") -> AccountInfo:
         data = await self._api(client, "GET", "account/info", account)
         expires = to_int(data.get("premium_until")) or None
@@ -109,7 +109,7 @@ class Premiumize(MultiHosterPlugin):
         content = [c for c in data.get("content") or [] if isinstance(c, dict) and str(c.get("link", "")).startswith("http")]
         if not content:
             raise TemporaryError(_("Premiumize: no download link received"), 300)
-        entry = max(content, key=lambda c: to_int(c.get("size")) or 0)  # ein Hoster-Link = eine Datei
+        entry = max(content, key=lambda c: to_int(c.get("size")) or 0)  # one hoster link = one file
         name = posixpath.basename(str(entry.get("path") or "")) or None
         return DirectDownload(url=str(entry["link"]), name=name, size=to_int(entry.get("size")) or None,
                               resumable=True, max_connections=1)

@@ -1,13 +1,13 @@
-"""Rapidgator (rapidgator.net, rg.to) – nur Premium, über die offizielle API v2.
+"""Rapidgator (rapidgator.net, rg.to) – premium only, via the official API v2.
 
-Doku: https://rapidgator.net/article/api/index
-* ``user/login`` (E-Mail, Passwort, ggf. 2FA-Code) liefert ein Token; es wird im
-  Schlüsselbund gespeichert und erst bei „Session doesn't exist“ erneuert, damit
-  nicht ständig neue Anmeldungen entstehen (Rapidgator sperrt sonst die IP).
-* ``file/check_link`` prüft bis zu 25 Links auf einmal, ``file/download`` liefert
-  den Direktlink. Ohne Konto wird die Dateiseite gelesen (nur Name/Größe).
-* Laut Rapidgator sollen fehlgeschlagene Anfragen nicht endlos wiederholt werden:
-  Anmeldefehler machen das Konto sofort ungültig.
+Docs: https://rapidgator.net/article/api/index
+* ``user/login`` (email, password, optionally 2FA code) returns a token; it is stored in
+  the keyring and only renewed on "Session doesn't exist", so that new logins are
+  not constantly created (Rapidgator would otherwise ban the IP).
+* ``file/check_link`` checks up to 25 links at once, ``file/download`` returns
+  the direct link. Without an account the file page is read (name/size only).
+* According to Rapidgator, failed requests should not be repeated endlessly:
+  login errors invalidate the account immediately.
 """
 
 from __future__ import annotations
@@ -83,7 +83,7 @@ class Rapidgator(HosterPlugin):
             self._login_lock = asyncio.Lock()
         async with self._login_lock:
             token = account.secrets.get("token")
-            if token:  # inzwischen von einem parallelen Aufruf erneuert
+            if token:  # meanwhile renewed by a parallel call
                 return token
             user, password = account.get("username").strip(), account.get("password")
             if not user or not password:
@@ -99,11 +99,11 @@ class Rapidgator(HosterPlugin):
             if not token:
                 raise TemporaryError(_("Rapidgator: sign-in returned no token"), 300)
             account.secrets["token"] = token
-            account.fields.pop("code", None)  # Einmal-Code nicht erneut verwenden
+            account.fields.pop("code", None)  # do not reuse the one-time code
             return token
 
     async def _call(self, client: httpx.AsyncClient, method: str, account: "Account", **params: str) -> dict:
-        """API-Aufruf mit Token; ein abgelaufenes Token wird genau einmal erneuert."""
+        """API call with token; an expired token is renewed exactly once."""
         for attempt in range(2):
             token = account.secrets.get("token") or await self._login(client, account)
             status, details, response = await self._post(client, method, {"token": token, **params})
@@ -156,7 +156,7 @@ class Rapidgator(HosterPlugin):
             return TemporaryError(_("Rapidgator: server error ({message})").format(message=msg), 300)
         return TemporaryError(_("Rapidgator: {message}").format(message=msg), 300)
 
-    # -- Linkprüfung -------------------------------------------------------
+    # -- Link check --------------------------------------------------------
     async def check_links(self, client: httpx.AsyncClient, urls: Sequence[str],
                           account: "Account | None") -> list[LinkInfo]:
         if account is not None and account.get("password"):
@@ -215,7 +215,7 @@ class Rapidgator(HosterPlugin):
         return LinkInfo(url, Availability.ONLINE, name=unescape(name_m.group(1)).strip(),
                         size=parse_size(*size_m.groups()) if size_m else None)
 
-    # -- Konto -------------------------------------------------------------
+    # -- Account -------------------------------------------------------------
     async def account_info(self, client: httpx.AsyncClient, account: "Account") -> AccountInfo:
         data = await self._call(client, "user/info", account)
         user = data.get("user") or {}
@@ -237,7 +237,7 @@ class Rapidgator(HosterPlugin):
         try:
             data = await self._call(client, "file/download", account, file_id=fid)
         except FileOfflineError:
-            # Rapidgator meldet 404 gelegentlich fälschlich – mit file/info gegenprüfen
+            # Rapidgator occasionally reports 404 wrongly – cross-check with file/info
             await self._call(client, "file/info", account, file_id=fid)
             raise TemporaryError(_("Rapidgator: download currently not possible"), 600) from None
         direct = str(data.get("download_url") or "")
@@ -246,5 +246,5 @@ class Rapidgator(HosterPlugin):
         delay = to_int(data.get("delay")) or 0
         if delay > 0:
             raise TemporaryError(_("Rapidgator: download possible in {seconds} s").format(seconds=delay), delay)
-        # HTTPS nicht erzwingen – den Link so nehmen, wie die API ihn liefert
+        # do not force HTTPS – take the link as the API returns it
         return DirectDownload(url=direct, resumable=True, max_connections=1)

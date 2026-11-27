@@ -1,4 +1,4 @@
-"""Einstellungen von HydraDL (JSON in ~/.config/hydradl/settings.json)."""
+"""HydraDL settings (JSON in ~/.config/hydradl/settings.json)."""
 
 from __future__ import annotations
 
@@ -24,23 +24,23 @@ AFTER_EXTRACT_ACTIONS = ("keep", "trash", "delete")
 @dataclass
 class Settings:
     download_dir: str = field(default_factory=lambda: str(paths.default_download_dir()))
-    package_subfolder: bool = True  # pro Paket ein Unterordner
+    package_subfolder: bool = True  # one subfolder per package
     max_parallel_downloads: int = 3
     max_retries: int = 5
-    file_exists_action: str = "skip"  # Datei existiert schon vor dem Download
+    file_exists_action: str = "skip"  # file already exists before the download
     auto_extract: bool = True
-    extract_subfolder: bool = False  # pro Archiv ein Unterordner
+    extract_subfolder: bool = False  # one subfolder per archive
     extract_overwrite: str = "overwrite"
-    after_extract: str = "keep"  # Archivteile nach erfolgreichem Entpacken
-    passwords: list[str] = field(default_factory=list)  # globale Passwortliste
-    autostart_after_import: bool = False  # Container direkt in die Downloadliste übernehmen und starten
-    dlc_service_url: str = ""  # Entschlüsselungsdienst für DLC-Container; leer = DLC-Import nicht möglich
-    dlc_watch: bool = False  # neue .dlc-Dateien im beobachteten Ordner automatisch übernehmen
+    after_extract: str = "keep"  # archive parts after successful extraction
+    passwords: list[str] = field(default_factory=list)  # global password list
+    autostart_after_import: bool = False  # add containers straight to the download list and start them
+    dlc_service_url: str = ""  # decryption service for DLC containers; empty = DLC import not possible
+    dlc_watch: bool = False  # automatically import new .dlc files in the watched folder
     dlc_watch_dir: str = field(default_factory=lambda: str(paths.user_download_dir()))
-    resume_on_start: bool = True  # liefen beim Beenden Downloads, beim Start fortsetzen
-    speed_limit_kib: int = 0  # 0 = unbegrenzt
-    close_to_tray: bool = False  # Fenster schließen = in den Systemabschnitt der Kontrollleiste
-    language: str = "auto"  # "auto" (Systemsprache, sonst Englisch) oder ein Kürzel aus i18n.LANGUAGES
+    resume_on_start: bool = True  # if downloads were running at exit, resume them at startup
+    speed_limit_kib: int = 0  # 0 = unlimited
+    close_to_tray: bool = False  # closing the window = minimize to the system tray
+    language: str = "auto"  # "auto" (system language, otherwise English) or a code from i18n.LANGUAGES
 
     def validate(self) -> "Settings":
         self.max_parallel_downloads = max(1, min(20, int(self.max_parallel_downloads)))

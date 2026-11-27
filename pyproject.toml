@@ -5,12 +5,12 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "hydradl"
 version = "0.1.0"
-description = "Download-Manager für KDE Plasma und GNOME: DLC-Container, Premium-Hoster, automatisches Entpacken"
+description = "Download manager for KDE Plasma and GNOME: DLC containers, premium hosters, automatic extraction"
 license = "GPL-3.0-or-later"
 license-files = ["LICENSE"]
 requires-python = ">=3.11"
-# Unter Ubuntu aus den Systempaketen (python3-pyside6.*, python3-httpx, python3-keyring,
-# python3-jeepney, python3-cryptography); PySide6 muss zum System-Qt passen, damit Kirigami lädt.
+# On Ubuntu from the system packages (python3-pyside6.*, python3-httpx, python3-keyring,
+# python3-jeepney, python3-cryptography); PySide6 must match the system Qt so that Kirigami loads.
 dependencies = ["PySide6>=6.6", "httpx>=0.27", "keyring>=24", "jeepney>=0.8", "cryptography>=41"]
 
 [project.scripts]

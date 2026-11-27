@@ -61,10 +61,10 @@ Kirigami.ApplicationWindow {
         collapsed: !root.wideScreen
         showHeaderWhenCollapsed: true
         title: "HydraDL"
-        // Eigener Kopf: Kirigamis Standardkopf hat keinen Innenabstand, das Logo klebt am Fensterrand.
-        // Logo mittig über den Symbolen der Einträge, Titel bündig mit deren Beschriftung. Maße wie im
-        // KDE-Stil: Innenabstand mediumSpacing + smallSpacing, Symbol smallMedium, dann largeSpacing bis zum Text.
-        // Eingeklappt ist die Leiste so breit wie ein Eintrag mit Symbol, das Logo bleibt an seiner Stelle.
+        // Custom header: Kirigami's default header has no padding, so the logo sticks to the window edge.
+        // Logo centered above the items' icons, title flush with their labels. Dimensions as in the
+        // KDE style: padding mediumSpacing + smallSpacing, icon smallMedium, then largeSpacing up to the text.
+        // Collapsed, the bar is as wide as an item with an icon, and the logo stays in place.
         header: Item {
             id: drawerHeader
             readonly property real itemPadding: Kirigami.Units.mediumSpacing + Kirigami.Units.smallSpacing
@@ -166,7 +166,7 @@ Kirigami.ApplicationWindow {
         }
     }
 
-    // Dateien (.dlc) oder Text mit Links ins Fenster ziehen
+    // drag files (.dlc) or text with links into the window
     DropArea {
         parent: root.contentItem
         anchors.fill: parent

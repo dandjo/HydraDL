@@ -1,4 +1,4 @@
-"""Start mit ``python3 -m hydradl [dateien.dlc …]``."""
+"""Start with ``python3 -m hydradl [files.dlc …]``."""
 
 import sys
 

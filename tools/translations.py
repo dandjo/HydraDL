@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""Übersetzungen von HydraDL pflegen (Qt-Linguist-Werkzeuge, Paket qt6-l10n-tools).
+"""Maintain HydraDL translations (Qt Linguist tools, package qt6-l10n-tools).
 
-  python3 tools/translations.py update              Texte aus Python/QML in hydradl/translations/*.ts übernehmen
-  python3 tools/translations.py export de [datei]    offene Texte als JSON {"englisch": ""} ausgeben
-  python3 tools/translations.py fill de datei.json   Übersetzungen aus JSON in hydradl_de.ts eintragen
-  python3 tools/translations.py release             .ts zu .qm übersetzen (lädt HydraDL zur Laufzeit)
-  python3 tools/translations.py status              Stand je Sprache
+  python3 tools/translations.py update              pull texts from Python/QML into hydradl/translations/*.ts
+  python3 tools/translations.py export de [file]    print untranslated texts as JSON {"english": ""}
+  python3 tools/translations.py fill de file.json    enter translations from JSON into hydradl_de.ts
+  python3 tools/translations.py release             compile .ts to .qm (HydraDL loads these at runtime)
+  python3 tools/translations.py status              state per language
 
-Pluraltexte (%n) stehen im JSON als Liste mit einer Form je Pluralregel der Sprache.
-Die .ts-Dateien lassen sich auch mit Qt Linguist bearbeiten.
+Plural texts (%n) appear in the JSON as a list with one form per plural rule of the language.
+The .ts files can also be edited with Qt Linguist.
 """
 
 from __future__ import annotations
@@ -32,7 +32,7 @@ def tool(name: str) -> str:
     for candidate in (shutil.which(name), shutil.which(f"{name}-qt6"), *(f"{d}/{name}" for d in QT_BIN_DIRS)):
         if candidate and Path(candidate).exists():
             return candidate
-    sys.exit(f"{name} nicht gefunden (Paket qt6-l10n-tools installieren)")
+    sys.exit(f"{name} not found (install package qt6-l10n-tools)")
 
 
 def ts_path(code: str) -> Path:
@@ -59,7 +59,7 @@ def update() -> None:
 def _load(code: str) -> ET.ElementTree:
     path = ts_path(code)
     if not path.exists():
-        sys.exit(f"{path} fehlt – zuerst 'update' ausführen")
+        sys.exit(f"{path} missing - run 'update' first")
     return ET.parse(path)
 
 
@@ -92,7 +92,7 @@ def export(code: str, target: str | None) -> None:
     text = json.dumps(out, ensure_ascii=False, indent=1)
     if target:
         Path(target).write_text(text + "\n", encoding="utf-8")
-        print(f"{len(out)} offene Texte nach {target}")
+        print(f"{len(out)} untranslated texts written to {target}")
     else:
         print(text)
 
@@ -111,7 +111,7 @@ def fill(code: str, source_file: str) -> None:
             forms = list(translation.iter("numerusform"))
             values = value if isinstance(value, list) else [value]
             if len(values) != len(forms) or not all(values):
-                print(f"[{code}] Pluralformen passen nicht ({len(forms)} erwartet): {source!r}", file=sys.stderr)
+                print(f"[{code}] plural forms do not match ({len(forms)} expected): {source!r}", file=sys.stderr)
                 missing += 1
                 continue
             for form, text in zip(forms, values):
@@ -123,7 +123,7 @@ def fill(code: str, source_file: str) -> None:
         translation.attrib.pop("type", None)
         done += 1
     _write(tree, code)
-    print(f"[{code}] {done} Texte eingetragen" + (f", {missing} übersprungen" if missing else ""))
+    print(f"[{code}] {done} texts entered" + (f", {missing} skipped" if missing else ""))
 
 
 def release() -> None:
@@ -137,14 +137,14 @@ def release() -> None:
 def status() -> None:
     for code in LANGUAGES:
         if not ts_path(code).exists():
-            print(f"{code}: keine .ts-Datei")
+            print(f"{code}: no .ts file")
             continue
         total = finished = 0
         for message in _messages(_load(code)):
             total += 1
             translation = message.find("translation")
             finished += translation is not None and translation.get("type") is None
-        print(f"{code}: {finished}/{total} übersetzt")
+        print(f"{code}: {finished}/{total} translated")
 
 
 def main(argv: list[str]) -> None:

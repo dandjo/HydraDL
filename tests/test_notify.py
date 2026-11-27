@@ -1,4 +1,4 @@
-"""Desktop-Benachrichtigungen: gegen einen nachgebauten Benachrichtigungsdienst auf einem privaten D-Bus."""
+"""Desktop notifications: against a recreated notification service on a private D-Bus."""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ from PySide6.QtCore import QCoreApplication  # noqa: E402
 from hydradl.ui.notify import INTERFACE, PATH, SERVICE, DesktopNotifier, notify_args  # noqa: E402
 
 class FakeNotificationService:
-    """Nimmt Notify an (Kennung 7) und meldet danach Token und Klick, optional an alle statt gezielt."""
+    """Accepts Notify (ID 7) and then reports token and click, optionally to everyone instead of targeted."""
 
     def __init__(self, address: str, targeted: bool) -> None:
         self.conn = open_dbus_connection(address)
@@ -46,7 +46,7 @@ class FakeNotificationService:
             self.signatures.append(fields.get(HeaderFields.signature))
             self.conn.send(new_method_return(msg, "u", (7,)))
             sender = fields[HeaderFields.sender]
-            self._signal("ActionInvoked", (99, "default"), sender)  # fremde Benachrichtigung: nicht unsere
+            self._signal("ActionInvoked", (99, "default"), sender)  # foreign notification: not ours
             self._signal("ActivationToken", (7, "token-123"), sender)
             self._signal("ActionInvoked", (7, "default"), sender)
             return
@@ -75,7 +75,7 @@ def test_notify_args_follow_the_spec():
     assert actions == ["default", "Show Window"]
     assert hints == {"desktop-entry": ("s", "hydradl"), "urgency": ("y", 2), "category": ("s", "transfer.error")}
     assert notify_args("success", "a", "b", "i")[6]["urgency"] == ("y", 1)
-    assert notify_args("info", "a", "b", "i")[5] == []  # ohne Beschriftung keine Klick-Aktion
+    assert notify_args("info", "a", "b", "i")[5] == []  # no label, no click action
 
 
 @pytest.mark.parametrize("targeted", [True, False], ids=["targeted", "broadcast"])
@@ -88,7 +88,7 @@ def test_click_on_notification_reports_activation_token(private_bus, targeted):
     try:
         assert notifier.notify("success", "HydraDL", "Package finished", "Show Window")
         assert _wait_for(lambda: clicks)
-        assert clicks == ["token-123"]  # Klick auf die fremde Benachrichtigung 99 zählt nicht
+        assert clicks == ["token-123"]  # a click on foreign notification 99 does not count
         assert service.signatures == ["susssasa{sv}i"]
         assert service.received[0][4] == "Package finished"
     finally:
@@ -97,10 +97,10 @@ def test_click_on_notification_reports_activation_token(private_bus, targeted):
 
 
 def test_without_notification_service_falls_back(tmp_path):
-    notifier = DesktopNotifier("hydradl", bus=f"unix:path={tmp_path / 'kein-bus'}")
+    notifier = DesktopNotifier("hydradl", bus=f"unix:path={tmp_path / 'no-bus'}")
     try:
         assert notifier.notify("error", "HydraDL", "x")
         assert _wait_for(lambda: not notifier.available)
-        assert not notifier.notify("error", "HydraDL", "y")  # jetzt übernimmt das Tray-Symbol
+        assert not notifier.notify("error", "HydraDL", "y")  # now the tray icon takes over
     finally:
         notifier.close()

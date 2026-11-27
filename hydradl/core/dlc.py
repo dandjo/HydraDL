@@ -1,14 +1,14 @@
-"""DLC-Container entschlüsseln.
+"""Decrypt DLC containers.
 
-Aufbau (vgl. pyLoad ``plugins/containers/DLC.py``):
-  * Dateiinhalt = Base64-Text; die letzten 88 Zeichen sind der Container-Schlüssel,
-    der Rest die verschlüsselten Daten.
-  * Der Schlüssel geht an den DLC-Entschlüsselungsdienst, Antwort ``<rc>…</rc>``. Dessen Adresse ist eine
-    Einstellung (``dlc_service_url``); HydraDL bringt keine mit.
-  * rc (Base64, erste 16 Byte) mit AES-128-CBC und festem Schlüssel/IV entschlüsseln
-    → ergibt Schlüssel = IV für die Daten.
-  * Daten mit AES-128-CBC entschlüsseln → Base64 → XML.
-Im XML sind Paketname, Passwörter, Kommentar, URL, Dateiname und Größe Base64-kodiert.
+Structure (cf. pyLoad ``plugins/containers/DLC.py``):
+  * File content = Base64 text; the last 88 characters are the container key,
+    the rest is the encrypted data.
+  * The key is sent to the DLC decryption service, which answers ``<rc>…</rc>``. Its address is a
+    setting (``dlc_service_url``); HydraDL ships none.
+  * Decrypt rc (Base64, first 16 bytes) with AES-128-CBC and a fixed key/IV
+    → yields key = IV for the data.
+  * Decrypt the data with AES-128-CBC → Base64 → XML.
+In the XML, package name, passwords, comment, URL, file name and size are Base64-encoded.
 """
 
 from __future__ import annotations
@@ -40,7 +40,7 @@ def _aes_cbc_decrypt(key: bytes, iv: bytes, data: bytes) -> bytes:
 
 
 def _b64(data: bytes | str) -> bytes:
-    """Nachsichtiges Base64 (fehlendes Padding, Zeilenumbrüche, Füllbytes)."""
+    """Lenient Base64 (missing padding, line breaks, filler bytes)."""
     if isinstance(data, str):
         data = data.encode("ascii", "ignore")
     data = re.sub(rb"[^A-Za-z0-9+/=_-]", b"", data).rstrip(b"=")
@@ -51,7 +51,7 @@ def _b64(data: bytes | str) -> bytes:
 
 
 def _text(value: str | None) -> str:
-    """Base64-Feld → Text; ist es kein Base64, den Rohtext zurückgeben."""
+    """Base64 field → text; if it is not Base64, return the raw text."""
     if not value:
         return ""
     value = value.strip()
@@ -62,7 +62,7 @@ def _text(value: str | None) -> str:
 
 
 def _passwords(raw: str) -> list[str]:
-    """Paketpasswörter: entweder ``{"pw1","pw2"}`` (Liste) oder ein einzelnes Passwort."""
+    """Package passwords: either ``{"pw1","pw2"}`` (list) or a single password."""
     raw = raw.strip()
     if not raw:
         return []
@@ -73,7 +73,7 @@ def _passwords(raw: str) -> list[str]:
 
 
 def split_container(raw: bytes) -> tuple[str, bytes]:
-    """Trennt Schlüssel (88 Zeichen) und verschlüsselte Daten."""
+    """Splits key (88 characters) and encrypted data."""
     text = re.sub(rb"\s+", b"", raw)
     if len(text) <= KEY_LENGTH or not re.fullmatch(rb"[A-Za-z0-9+/=]+", text):
         raise ContainerError(_("Not a valid DLC file (no Base64 content)"))
@@ -101,7 +101,7 @@ async def fetch_rc(client: httpx.AsyncClient, key: str, service_url: str) -> byt
 
 
 def decrypt_payload(data: bytes, rc: bytes) -> str:
-    """Entschlüsselt die Containerdaten mit dem Dienst-Schlüssel zu XML-Text."""
+    """Decrypts the container data with the service key into XML text."""
     if len(rc) != 16:
         raise ContainerError(_("DLC service returned an incomplete key"))
     key = _aes_cbc_decrypt(STATIC_KEY, STATIC_IV, rc)
@@ -148,7 +148,7 @@ def parse_xml(xml: str) -> list[ContainerPackage]:
 
 
 async def decrypt_dlc(raw: bytes, client: httpx.AsyncClient, service_url: str) -> list[ContainerPackage]:
-    """``service_url``: Adresse des DLC-Entschlüsselungsdienstes aus den Einstellungen."""
+    """``service_url``: address of the DLC decryption service from the settings."""
     key, data = split_container(raw)
     if not service_url:
         raise ContainerError(_("DLC import needs a decryption service – enter its address in the settings"))

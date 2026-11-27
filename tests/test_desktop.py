@@ -1,4 +1,4 @@
-"""Einbindung außerhalb von KDE Plasma: Desktop-Erkennung, Farbschemata, Hell/Dunkel."""
+"""Integration outside KDE Plasma: desktop detection, color schemes, light/dark."""
 
 from __future__ import annotations
 
@@ -20,7 +20,7 @@ KEYS = {"BackgroundNormal", "BackgroundAlternate", "ForegroundNormal", "Foregrou
 
 @pytest.fixture
 def app():
-    """QApplication; globale Qt-Einstellungen (Palette, Symbolthema) nach dem Test zurücksetzen."""
+    """QApplication; reset global Qt settings (palette, icon theme) after the test."""
     app = QApplication.instance() or QApplication([])
     saved = (QPalette(app.palette()), QIcon.themeName(), QIcon.fallbackThemeName(), app.property(SCHEME_PROPERTY),
              QIcon.themeSearchPaths(), QFont(app.font()), app.style().name())
@@ -50,7 +50,7 @@ def test_schemes_are_complete_and_readable(dark):
         assert set(colors) == KEYS, name
         assert all(c.isValid() for c in colors.values()), name
     window = sets["Window"]
-    # Text muss sich klar vom Hintergrund abheben, auch der gedämpfte
+    # Text must stand out clearly from the background, including the muted text
     assert abs(window["ForegroundNormal"].lightness() - window["BackgroundNormal"].lightness()) > 150
     assert abs(window["ForegroundInactive"].lightness() - window["BackgroundNormal"].lightness()) > 70
     assert (window["BackgroundNormal"].lightness() < 128) is dark
@@ -94,15 +94,15 @@ UNDERLINE = QStyle.StyleHint.SH_UnderlineShortcut
 
 def test_mnemonics_underlined_only_with_alt_outside_kde(app):
     app.setStyle("fusion")
-    assert app.style().styleHint(UNDERLINE) == 1  # Fusion unterstreicht immer
+    assert app.style().styleHint(UNDERLINE) == 1  # Fusion always underlines
     DesktopIntegration(app, desktop="GNOME", dark=True)
     assert isinstance(app.style(), AltMnemonicStyle)
     assert app.style().baseStyle().name().lower() == "fusion"
-    assert app.style().styleHint(UNDERLINE) == 0  # ohne gedrückte Alt-Taste
-    # die eigene Palette bleibt trotz Stilwechsel
+    assert app.style().styleHint(UNDERLINE) == 0  # without the Alt key pressed
+    # the custom palette survives the style change
     assert app.palette().color(QPalette.ColorRole.Window).name() == "#222226"
     DesktopIntegration(app, desktop="GNOME", dark=True)
-    assert isinstance(app.style(), AltMnemonicStyle)  # nicht doppelt verpackt
+    assert isinstance(app.style(), AltMnemonicStyle)  # not wrapped twice
 
 
 def test_style_untouched_under_kde(app):
@@ -117,7 +117,7 @@ def test_restores_proportional_font_after_switch_to_fixed_pitch(app):
     if not QFontInfo(fixed).fixedPitch() or QFontInfo(app.font()).fixedPitch():
         pytest.skip("no distinct fixed-pitch and proportional fonts installed")
     integration = DesktopIntegration(app, desktop="GNOME", dark=False)
-    app.setFont(fixed)  # so wie Qt es nach einem Hell/Dunkel-Wechsel unter GNOME tut
+    app.setFont(fixed)  # as Qt does after a light/dark switch under GNOME
     integration.check_font()
     assert not QFontInfo(app.font()).fixedPitch()
 
@@ -131,7 +131,7 @@ def test_keeps_a_new_proportional_font(app):
     assert app.font().pointSize() == wanted.pointSize()
 
 
-# -- XDG-Portal: nachgebaut auf einem privaten D-Bus --------------------------------------------------------------
+# -- XDG portal: recreated on a private D-Bus ---------------------------------------------------------------------
 
 jeepney = pytest.importorskip("jeepney")
 from jeepney import DBusAddress, HeaderFields, MessageType, message_bus, new_error, new_method_return, new_signal  # noqa: E402,I001
@@ -139,7 +139,7 @@ from jeepney.io.blocking import open_dbus_connection  # noqa: E402
 
 
 class FakePortal:
-    """Beantwortet Settings.ReadOne/Read für color-scheme; ``read_one=False`` wie ein Portal vor Version 2."""
+    """Answers Settings.ReadOne/Read for color-scheme; ``read_one=False`` behaves like a portal before version 2."""
 
     def __init__(self, address: str, value: int, read_one: bool = True) -> None:
         self.conn = open_dbus_connection(address)
@@ -162,7 +162,7 @@ class FakePortal:
             self.calls.append(member)
             if member == "ReadOne" and self.read_one:
                 self.conn.send(new_method_return(msg, "v", (("u", self.value),)))
-            elif member == "Read":  # altes Read: Variante in Variante
+            elif member == "Read":  # old Read: a variant inside a variant
                 self.conn.send(new_method_return(msg, "v", (("v", ("u", self.value)),)))
             else:
                 self.conn.send(new_error(msg, "org.freedesktop.DBus.Error.UnknownMethod"))
@@ -206,13 +206,13 @@ def test_without_portal_nothing_is_read(private_bus):
 
 
 def test_portal_overrides_qt_and_follows_changes(app, private_bus):
-    """Der Portalwert gilt (Qts GTK3-Thema meldet unter GNOME hell), auch nach einem Wechsel zur Laufzeit."""
+    """The portal value wins (Qt's GTK3 theme reports light under GNOME), also after a change at runtime."""
     portal = FakePortal(private_bus, 1)
     integration = DesktopIntegration(app, desktop="ubuntu:GNOME", portal=PortalColorScheme(bus=private_bus))
     try:
         assert integration.dark is True
         assert app.palette().color(QPalette.ColorRole.Window).name() == "#222226"
-        # bis der Listener angemeldet ist, könnte ein Signal verloren gehen: so lange erneut senden
+        # a signal could be lost until the listener is registered: keep sending until then
         assert _wait_for(app, lambda: integration.dark is False, step=lambda: portal.change(2))
         assert app.palette().color(QPalette.ColorRole.Window).name() == "#fafafb"
         assert _wait_for(app, lambda: integration.dark is True, step=lambda: portal.change(1))

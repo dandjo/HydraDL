@@ -9,7 +9,7 @@ Kirigami.ScrollablePage {
 
     title: qsTr("Settings")
     property bool dirty: false
-    // gleiche Breite für Auswahllisten bzw. Zahlenfelder, damit die Spalte ruhig wirkt
+    // same width for selection lists and number fields, so the column looks calm
     readonly property int choiceWidth: Kirigami.Units.gridUnit * 13
     readonly property int numberWidth: Kirigami.Units.gridUnit * 7
 
@@ -64,7 +64,7 @@ Kirigami.ScrollablePage {
     onVisibleChanged: if (visible && !dirty) load()
     Connections {
         target: hydra
-        // nach dem Sprachwechsel sind die Listen neu aufgebaut
+        // after the language change the lists have been rebuilt
         function onLanguageChanged() { if (!page.dirty) page.load() }
     }
 
@@ -276,7 +276,7 @@ Kirigami.ScrollablePage {
             Kirigami.FormData.label: qsTr("Password list:")
             Layout.fillWidth: true
             Layout.minimumWidth: Kirigami.Units.gridUnit * 18
-            // Höhe direkt setzen: FormLayout richtet sich nach implicitHeight
+            // set the height directly: FormLayout goes by implicitHeight
             implicitHeight: Kirigami.Units.gridUnit * 6
             wrapMode: TextEdit.NoWrap
             placeholderText: qsTr("One password per line – tried in addition to the package passwords")
@@ -295,7 +295,7 @@ Kirigami.ScrollablePage {
 
     FolderDialog {
         id: folderDialog
-        property QQC2.TextField target: downloadDir  // Feld, das den gewählten Ordner bekommt
+        property QQC2.TextField target: downloadDir  // field that receives the chosen folder
         function openFor(field) {
             target = field
             currentFolder = hydra.pathToUrl(field.text)

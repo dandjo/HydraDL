@@ -1,4 +1,4 @@
-"""Brücke zwischen QML und Engine (als Kontext-Property ``hydra``)."""
+"""Bridge between QML and the engine (as context property ``hydra``)."""
 
 from __future__ import annotations
 
@@ -37,8 +37,8 @@ class Bridge(QObject):
     statsChanged = Signal()
     settingsChanged = Signal()
     showWindowRequested = Signal()
-    languageRequested = Signal(str)  # Einstellung geändert: "auto" oder Kürzel
-    languageChanged = Signal()  # Übersetzungen getauscht, Texte neu holen
+    languageRequested = Signal(str)  # setting changed: "auto" or a language code
+    languageChanged = Signal()  # translations swapped, fetch texts again
 
     def __init__(self, parent: QObject | None = None) -> None:
         super().__init__(parent)
@@ -60,7 +60,7 @@ class Bridge(QObject):
         self._settings = engine.settings.to_dict()
         self.settingsChanged.emit()
 
-    # Wird im Engine-Thread aufgerufen.
+    # Called in the engine thread.
     def post_events(self, ops: list[tuple]) -> None:
         self._eventsPosted.emit(ops)
 
@@ -105,14 +105,14 @@ class Bridge(QObject):
                 log.exception("Cannot apply event %s", kind)
 
     def retranslate(self) -> None:
-        """Nach dem Tausch der Übersetzer: Modelle und Eigenschaften neu anzeigen."""
+        """After swapping the translators: redisplay models and properties."""
         self._downloads.retranslate()
         self._collector.retranslate()
         self._accounts.retranslate()
         self.languageChanged.emit()
         self.statsChanged.emit()
 
-    # -- Eigenschaften -------------------------------------------------------
+    # -- Properties ----------------------------------------------------------
     @Property(QObject, constant=True)
     def downloads(self) -> PackageTreeModel:
         return self._downloads
@@ -159,7 +159,7 @@ class Bridge(QObject):
 
     @Property(bool, notify=settingsChanged)
     def trayAvailable(self) -> bool:
-        """Gibt es einen Systemabschnitt (Tray)? Reines GNOME hat keinen, Ubuntu-GNOME schon (AppIndicator)."""
+        """Is there a system tray? Plain GNOME has none, Ubuntu GNOME does (AppIndicator)."""
         from PySide6.QtWidgets import QSystemTrayIcon
 
         return QSystemTrayIcon.isSystemTrayAvailable()
@@ -179,13 +179,13 @@ class Bridge(QObject):
 
     @Property("QVariantList", notify=languageChanged)
     def languages(self) -> list[dict[str, str]]:
-        """Auswahl für die Einstellungen: zuerst Automatisch, dann die Sprachen in ihrer eigenen Schreibweise."""
+        """Choices for the settings: Automatic first, then the languages in their own spelling."""
         return [{"code": AUTO, "name": _("Automatic (system language)")},
                 *({"code": code, "name": name} for code, name in LANGUAGES.items())]
 
     @Property("QVariantList", notify=languageChanged)
     def hosterNames(self) -> list[str]:
-        """Namen der Hoster und Multi-Hoster mit Konto (für Erklärtexte)."""
+        """Names of the hosters and multi-hosters with an account (for explanatory texts)."""
         return [p.display_name() for p in hosters.account_plugins()]
 
     @Property(bool, constant=True)
@@ -194,7 +194,7 @@ class Bridge(QObject):
 
         return webengine_available()
 
-    # -- Hinzufügen ------------------------------------------------------------
+    # -- Adding ----------------------------------------------------------------
     @Slot("QVariantList")
     def importFiles(self, urls: list) -> None:
         paths = [_to_path(u) for u in urls]
@@ -211,7 +211,7 @@ class Bridge(QObject):
     def clipboardText(self) -> str:
         return QGuiApplication.clipboard().text()
 
-    # -- Linksammler -------------------------------------------------------------
+    # -- Link collector ----------------------------------------------------------
     @Slot("QStringList", bool)
     def confirmItems(self, item_ids: list[str], start: bool) -> None:
         if self.engine:
@@ -227,7 +227,7 @@ class Bridge(QObject):
         if self.engine:
             self.engine.remove_offline()
 
-    # -- Gemeinsam ---------------------------------------------------------------
+    # -- Common -------------------------------------------------------------------
     def _model(self, stage: str) -> PackageTreeModel:
         return self._downloads if stage == "queue" else self._collector
 
@@ -250,7 +250,7 @@ class Bridge(QObject):
 
     @Slot(str, "QStringList", result=bool)
     def hasFinished(self, stage: str, item_ids: list[str]) -> bool:
-        """Ob unter den gewählten Einträgen fertige Dateien sind (für die Lösch-Nachfrage)."""
+        """Whether the selected entries include finished files (for the delete prompt)."""
         if stage != "queue":
             return False
         wanted = set(self._downloads.linkIdsFor(item_ids))
@@ -321,7 +321,7 @@ class Bridge(QObject):
         folder.mkdir(parents=True, exist_ok=True)
         QDesktopServices.openUrl(QUrl.fromLocalFile(str(folder)))
 
-    # -- Einstellungen ---------------------------------------------------------
+    # -- Settings ------------------------------------------------------------
     @Slot("QVariantMap")
     def saveSettings(self, values: dict[str, Any]) -> None:
         if not self.engine:
@@ -336,7 +336,7 @@ class Bridge(QObject):
         future.add_done_callback(lambda f: self._eventsPosted.emit([("settings", f.result())])
                                  if not f.exception() else None)
 
-    # -- Oberflächenzustand (Spaltenbreiten) ------------------------------------
+    # -- UI state (column widths) ------------------------------------
     def _ui_state(self) -> dict[str, Any]:
         if not hasattr(self, "_ui_cache"):
             try:
@@ -368,7 +368,7 @@ class Bridge(QObject):
     def pathToUrl(self, path: str) -> QUrl:
         return QUrl.fromLocalFile(str(Path(path).expanduser()))
 
-    # -- Konten ------------------------------------------------------------------
+    # -- Accounts ----------------------------------------------------------------
     @Slot(str, "QVariantMap")
     def addAccount(self, hoster: str, values: dict[str, Any]) -> None:
         plugin = hosters.plugin_by_name(hoster)
@@ -380,7 +380,7 @@ class Bridge(QObject):
             (secrets if f.secret else fields)[f.key] = value
         future = self.engine.add_account(hoster, fields, secrets)
         if plugin.login_url:
-            # nach dem Anlegen gleich das Login-Fenster öffnen
+            # open the login window right after creating
             future.add_done_callback(
                 lambda f: self._eventsPosted.emit([("login", f.result())]) if not f.exception() else None)
 

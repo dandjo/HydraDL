@@ -1,5 +1,5 @@
-# Farbschema für HydraDL außerhalb von KDE Plasma (GNOME und andere), an libadwaita angelehnt.
-# Format: KDE-Farbschema (KColorScheme), Farben als R,G,B. Erzeugt; Werte hier direkt anpassen.
+# Color scheme for HydraDL outside KDE Plasma (GNOME and others), modelled on libadwaita.
+# Format: KDE color scheme (KColorScheme), colors as R,G,B. Generated; adjust the values here directly.
 
 [ColorEffects:Disabled]
 ColorAmount=0

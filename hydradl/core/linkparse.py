@@ -1,4 +1,4 @@
-"""URLs aus beliebigem Text ziehen und Paketnamen aus Dateinamen ableiten."""
+"""Extract URLs from arbitrary text and derive package names from file names."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ from ..i18n import _
 _URL = re.compile(r"""https?://[^\s<>"'\]\[{}|\\^`]+""", re.IGNORECASE)
 _TRAILING = ".,;:!?)»”’'\""
 
-# Endungen, die beim Paketnamen wegfallen (Multipart-Archive zuerst)
+# Suffixes dropped from the package name (multipart archives first)
 _NAME_SUFFIXES = [
     re.compile(r"\.part\d+\.rar$", re.I),
     re.compile(r"\.(?:zip|7z|rar|tar)\.\d{3}$", re.I),
@@ -23,11 +23,11 @@ _NAME_SUFFIXES = [
 
 
 def extract_urls(text: str) -> list[str]:
-    """Alle http(s)-URLs in Reihenfolge, ohne Duplikate."""
+    """All http(s) URLs in order, without duplicates."""
     found: dict[str, None] = {}
     for m in _URL.finditer(text or ""):
         url = m.group(0).rstrip(_TRAILING)
-        # eine schließende Klammer gehört nur dann dazu, wenn auch eine öffnende drin ist
+        # a closing bracket belongs to the URL only if it also contains an opening one
         while url.endswith(")") and url.count("(") < url.count(")"):
             url = url[:-1]
         if len(url) > len("https://x"):
@@ -45,7 +45,7 @@ def strip_archive_suffix(filename: str) -> str:
 
 
 def guess_package_name(names: Iterable[str], fallback: str | None = None) -> str:
-    """Gemeinsamer Name der Dateien ohne Volume-/Archivendung."""
+    """Common name of the files without volume/archive suffix."""
     bases = [strip_archive_suffix(n) for n in names if n]
     if not bases:
         return fallback if fallback is not None else _("New package")

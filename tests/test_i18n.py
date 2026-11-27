@@ -1,4 +1,4 @@
-"""Übersetzungen: Sprachauflösung, Vollständigkeit der Kataloge, Platzhalter, Umschalten zur Laufzeit."""
+"""Translations: language resolution, catalog completeness, placeholders, switching at runtime."""
 
 import re
 import xml.etree.ElementTree as ET

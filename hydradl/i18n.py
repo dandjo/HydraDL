@@ -1,9 +1,9 @@
-"""Übersetzungen: Quelltexte sind Englisch, Kataloge liegen als Qt-.qm in hydradl/translations.
+"""Translations: source texts are English, catalogs are Qt .qm files in hydradl/translations.
 
-Im Code:   _("Text {name}").format(name=…)   übersetzt sofort (lupdate-Kontext "").
-           N_("Text")                       markiert nur; übersetzt wird später mit _(wert).
-Kein f-String innerhalb von _(): lupdate findet ihn nicht und zur Laufzeit gäbe es keinen Treffer.
-Ohne QCoreApplication (Tests, Engine ohne GUI) bleibt der englische Text stehen.
+In code:   _("Text {name}").format(name=…)   translates immediately (lupdate context "").
+           N_("Text")                       only marks; translated later with _(value).
+No f-string inside _(): lupdate does not find it and at runtime there would be no match.
+Without QCoreApplication (tests, engine without GUI) the English text stays as is.
 """
 
 from __future__ import annotations
@@ -14,13 +14,13 @@ from pathlib import Path
 
 try:
     from PySide6.QtCore import QCoreApplication
-except ImportError:  # pragma: no cover - PySide6 fehlt
+except ImportError:  # pragma: no cover - PySide6 missing
     QCoreApplication = None  # type: ignore[assignment,misc]
 
 log = logging.getLogger(__name__)
 
-# Sprachcode -> Name in der Sprache selbst (Reihenfolge = Anzeige in den Einstellungen:
-# Englisch als Standard zuerst, dann alphabetisch nach Eigenname)
+# Language code -> name in the language itself (order = display in the settings:
+# English as default first, then alphabetical by native name)
 LANGUAGES: dict[str, str] = {
     "en": "English",
     "cs": "Čeština",
@@ -36,32 +36,32 @@ LANGUAGES: dict[str, str] = {
     "sk": "Slovenčina",
     "sl": "Slovenščina",
 }
-# Gebietsschema für Zahlen und Datum, wo Qt sonst eine andere Variante wählt (pt -> Brasilien)
+# Locale for numbers and dates where Qt would otherwise pick another variant (pt -> Brazil)
 _LOCALES = {"pt": "pt_PT"}
-# Ersatz, wenn Qt selbst keinen Katalog für die Sprache mitbringt
+# Fallback when Qt itself ships no catalog for the language
 _QT_FALLBACK = {"pt": "pt_BR"}
 AUTO = "auto"
 DEFAULT = "en"
 TRANSLATIONS_DIR = Path(__file__).resolve().parent / "translations"
-# Kataloge der Bibliotheken unter <prefix>/share/locale/<sprache>/LC_MESSAGES
+# Library catalogs under <prefix>/share/locale/<language>/LC_MESSAGES
 _KDE_CATALOGS = ("libkirigami6_qt", "kwidgetsaddons6_qt")
 _QT_CATALOGS = ("qtbase", "qtdeclarative")
 
 
 def _(text: str) -> str:
-    """Englischen Text in die aktive Sprache übersetzen."""
+    """Translate English text into the active language."""
     if QCoreApplication is None or not text:
         return text
     return QCoreApplication.translate("", text)
 
 
-def N_(text: str) -> str:  # noqa: N802 - übliche Schreibweise
-    """Text nur für lupdate markieren (z. B. Klassenattribute); übersetzt wird bei der Anzeige."""
+def N_(text: str) -> str:  # noqa: N802 - conventional spelling
+    """Mark text for lupdate only (e.g. class attributes); translation happens at display time."""
     return text
 
 
 def system_languages() -> list[str]:
-    """Bevorzugte Sprachen des Systems als Kürzel (z. B. ["de", "en"])."""
+    """Preferred system languages as codes (e.g. ["de", "en"])."""
     try:
         from PySide6.QtCore import QLocale
 
@@ -81,7 +81,7 @@ def system_languages() -> list[str]:
 
 
 def resolve(setting: str | None) -> str:
-    """Einstellung ("auto" oder Kürzel) in eine angebotene Sprache auflösen."""
+    """Resolve the setting ("auto" or code) to an offered language."""
     if setting and setting != AUTO:
         return setting if setting in LANGUAGES else DEFAULT
     for code in system_languages():
@@ -91,7 +91,7 @@ def resolve(setting: str | None) -> str:
 
 
 def prepare_environment(setting: str | None) -> str:
-    """Vor dem Anlegen der QApplication aufrufen: KDE-Bibliotheken (gettext) folgen LANGUAGE."""
+    """Call before creating the QApplication: KDE libraries (gettext) follow LANGUAGE."""
     code = resolve(setting)
     old = os.environ.get("LANGUAGE", "")
     rest = [x for x in old.split(":") if x and x.split("_")[0] != code]
@@ -100,7 +100,7 @@ def prepare_environment(setting: str | None) -> str:
 
 
 class Translations:
-    """Hält die installierten QTranslator-Objekte und tauscht sie beim Sprachwechsel aus."""
+    """Holds the installed QTranslator objects and swaps them on language change."""
 
     def __init__(self) -> None:
         self.language = ""
@@ -122,7 +122,7 @@ class Translations:
         files: list[Path] = []
         own = TRANSLATIONS_DIR / f"hydradl_{code}.qm"
         if own.exists():
-            files.append(own)  # bei Englisch nur die Pluralformen
+            files.append(own)  # for English only the plural forms
         if code != "en":
             qt_dir = Path(QLibraryInfo.path(QLibraryInfo.LibraryPath.TranslationsPath))
             for name in _QT_CATALOGS:

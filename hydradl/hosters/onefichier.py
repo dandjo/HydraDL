@@ -1,12 +1,12 @@
-"""1fichier (1fichier.com und Partnerdomains) – nur Premium, über die offizielle API.
+"""1fichier (1fichier.com and partner domains) – premium only, via the official API.
 
-Doku: https://api.1fichier.com/
-* Konto = persönlicher API-Key (Bearer). ``download/get_token.cgi`` liefert für
-  Kunden (Premium, Premium Light, GOLD, Access) einen 5 Minuten gültigen Direktlink.
-* Höchstens 3 API-Anfragen pro Sekunde; wiederholte Fehler (401/403/404) führen zu
-  einer Sperre von IP und Konto – deshalb gedrosselt und ohne blinde Wiederholungen.
-* Linkprüfung über ``check_links.pl`` (bis zu 100 Links je Anfrage, ohne Konto);
-  die API kennt nur Einzelabfragen.
+Docs: https://api.1fichier.com/
+* Account = personal API key (Bearer). ``download/get_token.cgi`` returns a direct link
+  valid for 5 minutes for customers (Premium, Premium Light, GOLD, Access).
+* At most 3 API requests per second; repeated errors (401/403/404) lead to a ban
+  of IP and account – hence throttled and without blind retries.
+* Link check via ``check_links.pl`` (up to 100 links per request, without an account);
+  the API only supports single queries.
 """
 
 from __future__ import annotations
@@ -34,13 +34,13 @@ log = logging.getLogger(__name__)
 SITE = "https://1fichier.com"
 API = "https://api.1fichier.com/v1/"
 SERVICE = "1fichier"
-MIN_INTERVAL = 0.4  # Sekunden zwischen API-Anfragen (Limit: 3 pro Sekunde)
+MIN_INTERVAL = 0.4  # seconds between API requests (limit: 3 per second)
 
 _DOMAINS = ("1fichier.com", "alterupload.com", "cjoint.net", "desfichiers.com", "desfichiers.net", "dfichiers.com",
             "megadl.fr", "mesfichiers.org", "piecejointe.net", "pjointe.com", "tenvoi.com", "dl4free.com")
 _DOMAIN_RE = r"(?:1fichier\.com|alterupload\.com|cjoint\.net|desfichiers\.(?:com|net)|dfichiers\.com|megadl\.fr|" \
              r"mesfichiers\.org|piecejointe\.net|pjointe\.com|tenvoi\.com|dl4free\.com)"
-# https://1fichier.com/?abcde12345  sowie die alte Form https://abcde12345.1fichier.com/
+# https://1fichier.com/?abcde12345  and the old form https://abcde12345.1fichier.com/
 _ID_QUERY = re.compile(rf"^https?://(?:www\.)?{_DOMAIN_RE}/\?(?P<id>[a-z0-9]{{5,20}})(?:[&#/]|$)", re.I)
 _ID_SUB = re.compile(rf"^https?://(?P<id>(?!www\.)[a-z0-9]{{5,20}})\.{_DOMAIN_RE}(?:[/?#]|$)", re.I)
 _PARIS = ZoneInfo("Europe/Paris")
@@ -83,7 +83,7 @@ class OneFichier(HosterPlugin):
             raise AccountError(_("1fichier: enter the API key"))
         if self._lock is None:
             self._lock = asyncio.Lock()
-        async with self._lock:  # Drosselung auf < 3 Anfragen pro Sekunde
+        async with self._lock:  # throttling to < 3 requests per second
             wait = self._last_call + MIN_INTERVAL - time.monotonic()
             if wait > 0:
                 await asyncio.sleep(wait)
@@ -123,7 +123,7 @@ class OneFichier(HosterPlugin):
             return AccountError(_("1fichier: access denied ({reason})").format(reason=message or "HTTP 403"))
         return TemporaryError(_("1fichier: {message}").format(message=message or f"HTTP {status}"), 300)
 
-    # -- Linkprüfung -------------------------------------------------------
+    # -- Link check --------------------------------------------------------
     async def check_links(self, client: httpx.AsyncClient, urls: Sequence[str],
                           account: "Account | None") -> list[LinkInfo]:
         ids = {u: file_id(u) for u in urls}
@@ -162,7 +162,7 @@ class OneFichier(HosterPlugin):
                 out.append(LinkInfo(url, Availability.ONLINE if name else Availability.UNKNOWN, name=name, size=size))
         return out
 
-    # -- Konto -------------------------------------------------------------
+    # -- Account -------------------------------------------------------------
     async def account_info(self, client: httpx.AsyncClient, account: "Account") -> AccountInfo:
         data = await self._api(client, "user/info.cgi", account)
         offer = to_int(data.get("offer")) or 0

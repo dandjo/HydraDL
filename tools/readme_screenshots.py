@@ -1,9 +1,9 @@
-"""Screenshots für die README erzeugen: Downloads-Ansicht in Breeze Hell und Dunkel.
+"""Generate screenshots for the README: downloads view in Breeze Light and Dark.
 
-Aufruf (im Projektordner):  python3 tools/readme_screenshots.py
-Ergebnis: docs/screenshot-light.png und docs/screenshot-dark.png (doppelte Pixeldichte, runde Ecken, Schatten).
-Nutzt tests/ui_screenshot.py mit Beispieldaten in einem temporären Profil: kein Netzverkehr, das echte
-Profil bleibt unberührt. Braucht Pillow (apt: python3-pil).
+Usage (in the project folder):  python3 tools/readme_screenshots.py
+Result: docs/screenshot-light.png and docs/screenshot-dark.png (double pixel density, rounded corners, shadow).
+Uses tests/ui_screenshot.py with sample data in a temporary profile: no network traffic, the real
+profile stays untouched. Needs Pillow (apt: python3-pil).
 """
 
 from __future__ import annotations
@@ -18,11 +18,11 @@ from PIL import Image, ImageDraw, ImageFilter
 
 ROOT = Path(__file__).resolve().parents[1]
 DOCS = ROOT / "docs"
-SCALE = 2  # Pixeldichte: scharf auf HiDPI-Bildschirmen
-SIZE = "1400x540"  # logische Fenstergröße
-RADIUS = 8 * SCALE  # Eckenradius des Fensters
-MARGIN = 24 * SCALE  # Platz für den Schatten
-BORDER = {"light": (0, 0, 0, 46), "dark": (255, 255, 255, 30)}  # Rand, damit sich das Fenster abhebt
+SCALE = 2  # pixel density: sharp on HiDPI screens
+SIZE = "1400x540"  # logical window size
+RADIUS = 8 * SCALE  # corner radius of the window
+MARGIN = 24 * SCALE  # room for the shadow
+BORDER = {"light": (0, 0, 0, 46), "dark": (255, 255, 255, 30)}  # border so the window stands out
 
 
 def shoot(mode: str, target: Path) -> Path:
@@ -34,7 +34,7 @@ def shoot(mode: str, target: Path) -> Path:
 
 
 def frame(shot: Image.Image, variant: str) -> Image.Image:
-    """Fenster mit runden Ecken, feinem Rand und weichem Schatten auf transparentem Grund."""
+    """Window with rounded corners, a fine border and a soft shadow on a transparent background."""
     w, h = shot.size
     mask = Image.new("L", (w, h), 0)
     ImageDraw.Draw(mask).rounded_rectangle((0, 0, w - 1, h - 1), RADIUS, fill=255)
@@ -46,7 +46,7 @@ def frame(shot: Image.Image, variant: str) -> Image.Image:
     window = shot.convert("RGBA")
     window.putalpha(mask)
     canvas.alpha_composite(window, (MARGIN, MARGIN))
-    # eigene Ebene: ImageDraw ersetzt Pixel, statt halbtransparente Farben zu mischen
+    # separate layer: ImageDraw replaces pixels instead of blending semi-transparent colors
     border = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
     ImageDraw.Draw(border).rounded_rectangle((MARGIN, MARGIN, MARGIN + w - 1, MARGIN + h - 1), RADIUS,
                                              outline=BORDER[variant], width=max(1, SCALE // 2))

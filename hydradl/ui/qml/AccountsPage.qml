@@ -175,14 +175,14 @@ Kirigami.ScrollablePage {
         objectName: "addAccountDialog"
         title: qsTr("Add Account")
         padding: Kirigami.Units.largeSpacing * 2
-        // der Dialog richtet sich nach dem Formular; alle Felder gleich breit
+        // the dialog sizes itself to the form; all fields equally wide
         readonly property int fieldWidth: Kirigami.Units.gridUnit * 18
         standardButtons: QQC2.Dialog.Ok | QQC2.Dialog.Cancel
 
         readonly property var type: hydra.accountTypes[hosterBox.currentIndex] ?? ({name: "", fields: []})
-        // Feste Zahl von Eingabefeldern, die je nach Dienst ein- und ausgeblendet werden: Ein Repeater
-        // mit wechselndem Modell löscht seine Felder, und FormLayout behält dann Verweise auf gelöschte
-        // Elemente (Fehlermeldungen beim Dienst- oder Sprachwechsel).
+        // Fixed number of input fields, shown and hidden depending on the service: a Repeater
+        // with a changing model deletes its fields, and FormLayout then keeps references to deleted
+        // items (error messages when switching service or language).
         readonly property int maxFields: hydra.accountTypes.reduce((n, t) => Math.max(n, t.fields.length), 0)
         readonly property string typeName: type.name
 

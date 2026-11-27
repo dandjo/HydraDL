@@ -1,4 +1,4 @@
-"""XDG-Verzeichnisse von HydraDL."""
+"""XDG directories of HydraDL."""
 
 from __future__ import annotations
 
@@ -27,12 +27,12 @@ def state_dir() -> Path:
 
 
 def default_download_dir() -> Path:
-    """~/Downloads (bzw. der lokalisierte XDG-Download-Ordner) + /HydraDL."""
+    """~/Downloads (or the localized XDG download folder) + /HydraDL."""
     return user_download_dir() / "HydraDL"
 
 
 def user_download_dir() -> Path:
-    """Download-Ordner des Benutzers laut XDG (~/.config/user-dirs.dirs), sonst ~/Downloads."""
+    """The user's download folder per XDG (~/.config/user-dirs.dirs), otherwise ~/Downloads."""
     downloads = Path.home() / "Downloads"
     user_dirs = Path.home() / ".config" / "user-dirs.dirs"
     try:

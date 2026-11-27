@@ -1,4 +1,4 @@
-// Baumansicht Pakete → Links mit Spaltenkopf, Mehrfachauswahl und Kontextmenü.
+// Tree view packages → links with column header, multi-selection and context menu.
 import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
@@ -9,16 +9,16 @@ ColumnLayout {
     id: view
 
     required property var treeModel
-    // Schlüssel zum Speichern der Spaltenbreiten (z. B. "queue", "collector")
+    // key for storing the column widths (e.g. "queue", "collector")
     property string stateKey: ""
-    // Standardbreiten der Spalten ab Spalte 1; Spalte 0 (Name) bekommt den Rest
+    // default column widths from column 1 on; column 0 (name) gets the rest
     property var fixedWidths: []
     readonly property int rowHeight: Math.round(Kirigami.Units.gridUnit * 1.7)
-    // Innenabstand links/rechts – gleich für Spaltenkopf und Zellen, damit Text bündig steht
+    // left/right padding – same for column header and cells so text lines up
     readonly property int cellPadding: Kirigami.Units.largeSpacing
-    // Platz für „100 %“ neben dem Fortschrittsbalken
+    // room for "100 %" next to the progress bar
     readonly property int percentWidth: Math.ceil(percentMetrics.advanceWidth)
-    // Mindestbreite je Spalte, damit die Überschrift ganz sichtbar bleibt
+    // minimum width per column so the heading stays fully visible
     property var minWidths: []
     property string savedWidths: ""
 
@@ -73,7 +73,7 @@ ColumnLayout {
         }
         return Math.max(view.fixedWidths[column - 1] ?? Kirigami.Units.gridUnit * 6, min)
     }
-    // vom Nutzer gezogene Breiten merken (verzögert speichern)
+    // remember widths dragged by the user (save with a delay)
     function noteExplicitWidths() {
         const widths = []
         for (let c = 0; c < tree.columns; ++c)
@@ -122,7 +122,7 @@ ColumnLayout {
     }
     Connections {
         target: hydra
-        // andere Sprache: Überschriften sind anders lang
+        // other language: headings have different lengths
         function onLanguageChanged() { view.computeMinWidths() }
     }
 
@@ -137,7 +137,7 @@ ColumnLayout {
         QQC2.ToolTip.text: qsTr("Drag the divider in the column header to change the column width")
         HoverHandler { id: headerHover }
 
-        // eigener Kopf: Text bündig wie der Spalteninhalt (der Stil zentriert immer)
+        // custom header: text aligned like the column content (the style always centers)
         delegate: Rectangle {
             id: headerCell
             required property var model
@@ -222,7 +222,7 @@ ColumnLayout {
                     roleValue: "name"
                     delegate: QQC2.TreeViewDelegate {
                         id: nameCell
-                        // `model` deklariert der TreeViewDelegate des Stils bereits selbst
+                        // the style's TreeViewDelegate already declares `model` itself
                         readonly property string iconName: model.iconName ?? ""
                         readonly property string label: model.display ?? ""
                         readonly property string toolTip: model.toolTip ?? ""
@@ -270,7 +270,7 @@ ColumnLayout {
                     delegate: Cell {
                         id: progressCell
                         required property real progress
-                        // Balken und Prozentzahl nebeneinander: Text auf dem Balken ist schlecht lesbar
+                        // bar and percentage side by side: text on the bar is hard to read
                         RowLayout {
                             anchors.fill: parent
                             anchors.leftMargin: view.cellPadding
@@ -278,7 +278,7 @@ ColumnLayout {
                             spacing: Kirigami.Units.largeSpacing
                             visible: progressCell.progress >= 0
                             QQC2.ProgressBar {
-                                // der Stil zieht oben/unten Innenabstand ab: volle Zeilenhöhe geben
+                                // the style subtracts padding at top/bottom: give the full row height
                                 Layout.fillWidth: true
                                 Layout.fillHeight: true
                                 Layout.topMargin: Kirigami.Units.smallSpacing
@@ -341,7 +341,7 @@ ColumnLayout {
         }
     }
 
-    // Grundzelle: Hintergrund mit Auswahl/Zebra und Rechtsklick
+    // base cell: background with selection/zebra and right-click
     component Cell: Rectangle {
         id: cell
         required property string display

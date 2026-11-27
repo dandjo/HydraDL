@@ -1,4 +1,4 @@
-"""Gemeinsame Test-Hilfen: Qt-Anwendung, lokaler HTTP-Server mit Range-Unterstützung, privater D-Bus."""
+"""Shared test helpers: Qt application, local HTTP server with range support, private D-Bus."""
 
 from __future__ import annotations
 
@@ -17,18 +17,18 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 @pytest.fixture(scope="session", autouse=True)
 def qt_app():
-    """Eine QApplication für alle Tests: Qt erlaubt nur eine Instanz je Prozess, und eine zuerst angelegte
-    QCoreApplication oder QGuiApplication hätte keinen Widget-Stil."""
+    """One QApplication for all tests: Qt allows only one instance per process, and a QCoreApplication or
+    QGuiApplication created first would have no widget style."""
     from PySide6.QtWidgets import QApplication
 
     return QApplication.instance() or QApplication([])
 
 
 class FileServer:
-    """Liefert registrierte Byte-Inhalte unter /<name> aus.
+    """Serves registered byte contents at /<name>.
 
-    Optionen je Datei: ``ranges`` (Range-Unterstützung), ``disposition`` (Content-Disposition),
-    ``cut`` (Verbindung nach so vielen Bytes abbrechen, einmalig), ``status`` (fester Statuscode).
+    Options per file: ``ranges`` (range support), ``disposition`` (Content-Disposition),
+    ``cut`` (drop the connection after this many bytes, once), ``status`` (fixed status code).
     """
 
     def __init__(self) -> None:
@@ -39,7 +39,7 @@ class FileServer:
         class Handler(BaseHTTPRequestHandler):
             protocol_version = "HTTP/1.1"
 
-            def log_message(self, *args) -> None:  # leise
+            def log_message(self, *args) -> None:  # quiet
                 pass
 
             def _serve(self, head: bool) -> None:
@@ -126,13 +126,13 @@ def random_bytes():
 
 @pytest.fixture
 def isolated_xdg(tmp_path, monkeypatch):
-    """Eigene XDG-Verzeichnisse, damit Tests nie das echte Profil berühren."""
+    """Separate XDG directories so tests never touch the real profile."""
     for var in ("XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_STATE_HOME"):
         monkeypatch.setenv(var, str(tmp_path / var.lower()))
     return tmp_path
 
 
-# Eigener D-Bus für Tests von Benachrichtigungen und Portal
+# Separate D-Bus for notification and portal tests
 BUS_CONFIG = """<!DOCTYPE busconfig PUBLIC "-//freedesktop//DTD D-Bus Bus Configuration 1.0//EN"
  "http://www.freedesktop.org/standards/dbus/1.0/busconfig.dtd">
 <busconfig>
@@ -150,7 +150,7 @@ BUS_CONFIG = """<!DOCTYPE busconfig PUBLIC "-//freedesktop//DTD D-Bus Bus Config
 
 @pytest.fixture
 def private_bus(tmp_path):
-    """Eigener D-Bus ohne Dienst-Aktivierung: der echte Desktop bekommt nichts mit."""
+    """Separate D-Bus without service activation: the real desktop sees nothing."""
     if not shutil.which("dbus-daemon"):
         pytest.skip("dbus-daemon not installed")
     config = tmp_path / "bus.conf"

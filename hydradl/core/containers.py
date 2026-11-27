@@ -1,4 +1,4 @@
-"""Import von Containerdateien (.dlc) und Linklisten (Text)."""
+"""Import of container files (.dlc) and link lists (text)."""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ MAX_CONTAINER_SIZE = 20 * 1024 * 1024
 
 
 class ContainerError(Exception):
-    """Container unlesbar; deutsche Meldung."""
+    """Container unreadable; carries a user-facing message."""
 
 
 @dataclass
@@ -56,5 +56,5 @@ async def read_container(path: Path, client: httpx.AsyncClient, dlc_service_url:
     urls = extract_urls(raw.decode("utf-8", "replace"))
     if not urls:
         raise ContainerError(_("{name}: no links found").format(name=path.name))
-    # leerer Name: die Engine benennt das Paket nach der Linkprüfung aus den Dateinamen
+    # empty name: after the link check the engine names the package from the file names
     return [ContainerPackage(name="", links=[ContainerLink(u) for u in urls])]

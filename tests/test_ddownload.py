@@ -1,4 +1,4 @@
-"""DDownload-Plugin gegen nachgebaute Server-Antworten (kein echter Netzverkehr)."""
+"""DDownload plugin against mocked server responses (no real network traffic)."""
 
 import asyncio
 import json
@@ -35,7 +35,7 @@ def make(routes):
         for (method, host, path), resp in routes.items():
             if (method, host, path) == key:
                 return resp(request) if callable(resp) else resp
-        return httpx.Response(404, text="nicht im Test")
+        return httpx.Response(404, text="not in test")
 
     transport = httpx.MockTransport(handler)
     return DDownload(transport=transport), httpx.AsyncClient(transport=transport), seen
@@ -121,7 +121,7 @@ def test_resolve_link_in_page():
 
 @pytest.mark.parametrize("html,error", [
     ('<h1 class="dk-err-title">File Not Found</h1>', FileOfflineError),
-    ("<p>Bitte einloggen</p>", AccountError),  # keine Logout-Verknüpfung = Sitzung abgelaufen
+    ("<p>Please log in</p>", AccountError),  # no logout link = session expired
     (f"{LOGGED_IN} You have reached the download-limit", TrafficLimitError),
     (f"""{LOGGED_IN}<form name="F1"><input name="op" value="download2"><input name="method_free" value="1">
         <div class="cf-turnstile"></div></form>""", AccountError),

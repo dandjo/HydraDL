@@ -4,5 +4,5 @@ __pycache__/
 build/
 dist/
 *.egg-info/
-# lokale Testcontainer/Downloads, nie einchecken
+# local test containers/downloads, never commit
 data/

@@ -1,8 +1,8 @@
-"""Anmeldung bei Hostern im eingebetteten Browserfenster (QtWebEngine).
+"""Signing in to hosters in an embedded browser window (QtWebEngine).
 
-Für Hoster, deren Login ein Captcha verlangt (DDownload: Cloudflare Turnstile):
-Der Nutzer meldet sich selbst an, HydraDL übernimmt danach die Sitzungs-Cookies.
-Das Fenster nutzt ein eigenes Browserprofil unter ~/.local/share/hydradl/webengine.
+For hosters whose login requires a captcha (DDownload: Cloudflare Turnstile):
+the user signs in themselves, HydraDL then takes over the session cookies.
+The window uses a browser profile of its own under ~/.local/share/hydradl/webengine.
 """
 
 from __future__ import annotations
@@ -33,7 +33,7 @@ def webengine_available() -> bool:
 
 
 class BrowserLogin(QObject):
-    """Ein Login-Vorgang. ``finished(account_id, ok, cookies_json, user_agent, message)``."""
+    """A login operation. ``finished(account_id, ok, cookies_json, user_agent, message)``."""
 
     finished = Signal(str, bool, str, str, str)
 
@@ -54,13 +54,13 @@ class BrowserLogin(QObject):
         self.profile = QWebEngineProfile("hydradl", self)
         self.profile.setPersistentStoragePath(str(storage))
         self.profile.setCachePath(str(paths.data_dir() / "webengine-cache"))
-        # „QtWebEngine/x.y“ aus der Kennung nehmen; HydraDL nutzt später dieselbe Kennung
+        # remove "QtWebEngine/x.y" from the identifier; HydraDL later uses the same identifier
         self.user_agent = re.sub(r"\s*QtWebEngine/\S+", "", self.profile.httpUserAgent())
         self.profile.setHttpUserAgent(self.user_agent)
 
         store = self.profile.cookieStore()
         store.cookieAdded.connect(self._cookie_added)
-        store.deleteAllCookies()  # alte Sitzung verwerfen, damit wirklich neu angemeldet wird
+        store.deleteAllCookies()  # discard the old session so a fresh sign-in really happens
 
         self.dialog = QDialog()
         self.dialog.setWindowTitle(title)
@@ -102,7 +102,7 @@ class BrowserLogin(QObject):
 
     def _logged_in_result(self, logged_in) -> None:
         if logged_in and not self._done:
-            # kurz warten, damit nachgesetzte Cookies noch ankommen
+            # wait briefly so that cookies set afterwards still arrive
             QTimer.singleShot(500, lambda: self._finish(True, _("Signed in")))
 
     def _finish(self, ok: bool, message: str) -> None:
@@ -116,7 +116,7 @@ class BrowserLogin(QObject):
         QTimer.singleShot(0, self._cleanup)
 
     def _cleanup(self) -> None:
-        # Seite vor dem Profil löschen (sonst warnt QtWebEngine)
+        # delete the page before the profile (otherwise QtWebEngine warns)
         self.view.setPage(None)
         self.page.deleteLater()
         self.dialog.deleteLater()

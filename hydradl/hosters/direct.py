@@ -1,4 +1,4 @@
-"""Direkte HTTP(S)-Links (Fallback für alles, was kein anderes Plugin kennt)."""
+"""Direct HTTP(S) links (fallback for everything no other plugin knows)."""
 
 from __future__ import annotations
 
@@ -26,7 +26,7 @@ class DirectHTTP(HosterPlugin):
         try:
             resp = await client.head(url)
             if resp.status_code in (405, 501) or (resp.status_code == 403):
-                # manche Server können kein HEAD: GET anfangen und gleich abbrechen
+                # some servers do not support HEAD: start a GET and abort right away
                 async with client.stream("GET", url) as resp:
                     return self._info(url, resp)
             return self._info(url, resp)

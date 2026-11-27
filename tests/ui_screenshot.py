@@ -1,12 +1,12 @@
-"""Startet die Oberfläche offscreen mit Beispieldaten und speichert Screenshots.
+"""Starts the UI offscreen with sample data and saves screenshots.
 
-Aufruf:  QT_QPA_PLATFORM=offscreen python3 tests/ui_screenshot.py <ausgabeordner> [sprache, z. B. de]
+Usage:  QT_QPA_PLATFORM=offscreen python3 tests/ui_screenshot.py <output-folder> [language, e.g. de]
              [gnome-light|gnome-dark|breeze-light|breeze-dark]
-Der dritte Wert zeigt die Farben, die HydraDL außerhalb von KDE Plasma nutzt (hydradl/ui/desktop.py), oder die
-Plasma-Farbschemata Breeze Hell/Dunkel. Fenstergröße über HYDRADL_SHOT_SIZE (Standard 1400x800).
-README-Bilder in docs/:  LC_ALL=en_US.UTF-8 QT_SCALE_FACTOR=2 HYDRADL_SHOT_SIZE=1280x540 … en breeze-light|breeze-dark
-Nutzt ein temporäres XDG-Profil, das echte Profil bleibt unberührt. Kontoprüfungen und Entpacken sind
-abgeschaltet, es gibt also keinen Netzverkehr.
+The third value shows the colors HydraDL uses outside KDE Plasma (hydradl/ui/desktop.py), or the
+Plasma color schemes Breeze Light/Dark. Window size via HYDRADL_SHOT_SIZE (default 1400x800).
+README images in docs/:  LC_ALL=en_US.UTF-8 QT_SCALE_FACTOR=2 HYDRADL_SHOT_SIZE=1280x540 … en breeze-light|breeze-dark
+Uses a temporary XDG profile; the real profile stays untouched. Account checks and extraction are
+disabled, so there is no network traffic.
 """
 
 import json
@@ -31,50 +31,50 @@ from hydradl import paths  # noqa: E402
 now = time.time()
 MiB = 1024 * 1024
 RG = "https://rapidgator.net/file/"
-# Beispielmeldungen als Quelltext + Werte; übersetzt werden sie erst, wenn die Sprache geladen ist
+# Sample messages as source text + values; they are translated only once the language is loaded
 MESSAGES = {
     "l3": ("AllDebrid is preparing the link", {}),
     "l5": ("File not found (HTTP {code})", {"code": 404}),
     "l11": ("File no longer exists", {}),
     "l12": ("Will be downloaded via {service}", {"service": "AllDebrid"}),
-    "p4": ("Extracting {name}", {"name": "fotoarchiv.part1.rar"}),
+    "p4": ("Extracting {name}", {"name": "photos.part1.rar"}),
     "rapidgator.net": ("Rapidgator: email address or password is wrong", {}),
 }
 queue = {
     "version": 1, "meta": {"running": False},
     "packages": [
-        {"name": "Urlaubsvideos 2026", "id": "p1", "stage": "queue", "passwords": ["geheim"],
-         "folder": str(profile / "dl" / "Urlaubsvideos 2026"), "extract_state": "none", "source": "urlaub.dlc",
+        {"name": "Holiday Videos 2026", "id": "p1", "stage": "queue", "passwords": ["secret"],
+         "folder": str(profile / "dl" / "Holiday Videos 2026"), "extract_state": "none", "source": "holiday.dlc",
          "links": [
-             {"url": "https://ddownload.com/abc1", "id": "l1", "name": "urlaub.part1.rar", "size": 1000 * MiB,
+             {"url": "https://ddownload.com/abc1", "id": "l1", "name": "holiday.part1.rar", "size": 1000 * MiB,
               "hoster": "ddownload.com", "state": "finished", "downloaded": 1000 * MiB},
-             {"url": "https://ddownload.com/abc2", "id": "l2", "name": "urlaub.part2.rar", "size": 1000 * MiB,
+             {"url": "https://ddownload.com/abc2", "id": "l2", "name": "holiday.part2.rar", "size": 1000 * MiB,
               "hoster": "ddownload.com", "state": "downloading", "downloaded": 420 * MiB},
-             {"url": RG + "a" * 32, "id": "l3", "name": "urlaub.part3.rar", "size": 1000 * MiB,
+             {"url": RG + "a" * 32, "id": "l3", "name": "holiday.part3.rar", "size": 1000 * MiB,
               "hoster": "rapidgator.net", "via": "AllDebrid", "state": "waiting", "retry_at": now + 9},
-             {"url": "https://ddownload.com/abc4", "id": "l4", "name": "urlaub.part4.rar", "size": 312 * MiB,
+             {"url": "https://ddownload.com/abc4", "id": "l4", "name": "holiday.part4.rar", "size": 312 * MiB,
               "hoster": "ddownload.com", "state": "queued"},
-             {"url": "https://ddownload.com/abc5", "id": "l5", "name": "urlaub.part5.rar", "size": 312 * MiB,
+             {"url": "https://ddownload.com/abc5", "id": "l5", "name": "holiday.part5.rar", "size": 312 * MiB,
               "hoster": "ddownload.com", "state": "failed"},
          ]},
-        {"name": "Fotoarchiv 2025", "id": "p4", "stage": "queue", "extract_state": "running", "extract_progress": 0.63,
-         "folder": str(profile / "dl" / "Fotoarchiv 2025"),
+        {"name": "Photo Archive 2025", "id": "p4", "stage": "queue", "extract_state": "running", "extract_progress": 0.63,
+         "folder": str(profile / "dl" / "Photo Archive 2025"),
          "links": [
-             {"url": RG + "b" * 32, "id": "l8", "name": "fotoarchiv.part1.rar", "size": 2000 * MiB,
+             {"url": RG + "b" * 32, "id": "l8", "name": "photos.part1.rar", "size": 2000 * MiB,
               "hoster": "rapidgator.net", "via": "Real-Debrid", "state": "finished", "downloaded": 2000 * MiB},
-             {"url": "https://1fichier.com/?abcde12345", "id": "l9", "name": "fotoarchiv.part2.rar",
+             {"url": "https://1fichier.com/?abcde12345", "id": "l9", "name": "photos.part2.rar",
               "size": 1500 * MiB, "hoster": "1fichier.com", "state": "finished", "downloaded": 1500 * MiB},
          ]},
-        {"name": "Projektdateien", "id": "p2", "stage": "queue", "extract_state": "done",
-         "folder": str(profile / "dl" / "Projektdateien"),
-         "links": [{"url": "https://example.org/projekt.zip", "id": "l6", "name": "projekt.zip", "size": 40 * MiB,
+        {"name": "Project Files", "id": "p2", "stage": "queue", "extract_state": "done",
+         "folder": str(profile / "dl" / "Project Files"),
+         "links": [{"url": "https://example.org/project.zip", "id": "l6", "name": "project.zip", "size": 40 * MiB,
                     "hoster": "http", "state": "finished", "downloaded": 40 * MiB}]},
-        {"name": "Dokumente", "id": "p3", "stage": "collector", "links": [
-            {"url": "https://ddownload.com/x1", "id": "l10", "name": "dokumente.zip", "size": 80 * MiB,
+        {"name": "Documents", "id": "p3", "stage": "collector", "links": [
+            {"url": "https://ddownload.com/x1", "id": "l10", "name": "documents.zip", "size": 80 * MiB,
              "hoster": "ddownload.com", "state": "online"},
-            {"url": "https://nitroflare.com/view/ABC", "id": "l11", "name": "dokumente.z01", "size": 100 * MiB,
+            {"url": "https://nitroflare.com/view/ABC", "id": "l11", "name": "documents.z01", "size": 100 * MiB,
              "hoster": "nitroflare.com", "state": "offline"},
-            {"url": "https://katfile.com/xyz", "id": "l12", "name": "dokumente.z02", "size": 100 * MiB,
+            {"url": "https://katfile.com/xyz", "id": "l12", "name": "documents.z02", "size": 100 * MiB,
              "hoster": "katfile.com", "state": "unknown"}]},
     ],
 }
@@ -105,7 +105,7 @@ store = AccountStore(profile / "accounts.json", use_keyring=False)
 for hoster, fields, state in (
         ("ddownload.com", {"username": "ich@example.org"},
          dict(valid=True, premium=True, expires=now + 40 * 86400, traffic_left=180 * 1024 ** 3)),
-        ("real-debrid.com", {"username": "rdnutzer"}, dict(valid=True, premium=True, expires=now + 12 * 86400)),
+        ("real-debrid.com", {"username": "rduser"}, dict(valid=True, premium=True, expires=now + 12 * 86400)),
         ("rapidgator.net", {"username": "ich@example.org"},
          dict(valid=False)),
         ("1fichier.com", {"username": "ich@example.org"}, dict(valid=True, premium=True, enabled=False))):
@@ -120,7 +120,7 @@ async def _no_check(*args, **kwargs) -> None:
 
 
 def _load_as_written(path):
-    """Wie load_packages, aber laufende/wartende Zustände und Entpackfortschritt so wie im Beispiel."""
+    """Like load_packages, but with running/waiting states and extraction progress as in the example."""
     packages, meta = _load_packages(path)
     raw = {p["id"]: p for p in queue["packages"]}
     for pkg in packages:
@@ -144,7 +144,7 @@ if desktop_mode:
     from hydradl.ui.desktop import DesktopIntegration
 
     dark = desktop_mode.endswith("dark")
-    desktop = DesktopIntegration(app, desktop="GNOME", dark=dark)  # Symbole, Alt-Kürzel, Farbschema
+    desktop = DesktopIntegration(app, desktop="GNOME", dark=dark)  # icons, Alt mnemonics, color scheme
     if desktop_mode.startswith("breeze"):
         from hydradl.ui.desktop import SCHEME_PROPERTY, palette_from_scheme
 
@@ -158,13 +158,13 @@ for acc in store.all():
 bridge = Bridge()
 settings = Settings(download_dir=str(profile / "dl"), dlc_watch_dir=str(profile / "Downloads"), language=language)
 engine = Engine(settings, store, paths.data_dir() / "queue.json", bridge.post_events)
-engine._check_accounts = _no_check  # keine echten Kontoprüfungen
-engine._queue_extract = lambda pkg: None  # Beispiel-Entpacken bleibt stehen
+engine._check_accounts = _no_check  # no real account checks
+engine._queue_extract = lambda pkg: None  # demo extraction stays where it is
 _real_stats = engine._stats
 
 
 def _demo_stats():
-    """Statusleiste wie bei laufenden Downloads; die Engine selbst startet nichts (kein Netzverkehr)."""
+    """Status bar as with running downloads; the engine itself starts nothing (no network traffic)."""
     active = sum(link.state == LinkState.DOWNLOADING for pkg in engine.packages for link in pkg.links)
     return {**_real_stats(), "active": active, "running": True}
 
@@ -186,7 +186,7 @@ win.setProperty("width", WIDTH)
 win.setProperty("height", HEIGHT)
 
 
-def change_language(setting: str) -> None:  # wie in hydradl/ui/app.py
+def change_language(setting: str) -> None:  # as in hydradl/ui/app.py
     translations.apply(setting)
     qml.retranslate()
     bridge.retranslate()
@@ -216,7 +216,7 @@ def popup(object_name, method="open"):
     def do():
         obj = win.findChild(QObject, object_name)
         if obj is None:
-            warnings.append(f"Objekt {object_name} nicht gefunden")
+            warnings.append(f"Object {object_name} not found")
         else:
             QMetaObject.invokeMethod(obj, method)
     return do
@@ -234,7 +234,7 @@ def narrow(wide=False):
     win.setProperty("height", HEIGHT if wide else 640)
 
 
-# (Dateiname, Aktion vor dem Bild)
+# (file name, action before the shot)
 steps = [
     ("downloads", page("downloads")),
     ("collector", page("collector")),
@@ -246,8 +246,8 @@ steps = [
     ("links-dialog", call("openAddLinks", "https://ddownload.com/abc\nhttps://rg.to/file/xyz")),
     ("package-dialog", lambda: (close_popups(), call("editPackage", "p4")())),
     ("downloads-narrow", lambda: (close_popups(), narrow(), page("downloads")())),
-    ("downloads-collapsed", lambda: win.findChild(QObject, "globalDrawer").setProperty("collapsed", True)),  # wie „Close Sidebar“
-    # Sprachwechsel zur Laufzeit über die Einstellungen
+    ("downloads-collapsed", lambda: win.findChild(QObject, "globalDrawer").setProperty("collapsed", True)),  # like "Close Sidebar"
+    # language switch at runtime via the settings
     (f"switched-{switch_to}-settings",
      lambda: (win.findChild(QObject, "globalDrawer").setProperty("collapsed", False), narrow(wide=True),
               bridge.saveSettings({"language": switch_to}), page("settings")())),
@@ -266,7 +266,7 @@ def shoot() -> None:
         QTimer.singleShot(900, shoot)
     else:
         engine.shutdown()
-        print("WARNINGS:", *warnings, sep="\n  ") if warnings else print("keine QML-Warnungen")
+        print("WARNINGS:", *warnings, sep="\n  ") if warnings else print("no QML warnings")
         app.quit()
 
 

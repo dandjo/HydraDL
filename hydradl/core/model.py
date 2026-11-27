@@ -1,7 +1,7 @@
-"""Datenmodell: Pakete mit Links, ihre Zustände und die (De-)Serialisierung.
+"""Data model: packages with links, their states and (de)serialization.
 
-Die Objekte gehören der Engine (eigener Thread). Die Oberfläche bekommt nur
-Momentaufnahmen als dict (``to_dict``), nie die Objekte selbst.
+The objects belong to the engine (own thread). The UI only gets
+snapshots as dicts (``to_dict``), never the objects themselves.
 """
 
 from __future__ import annotations
@@ -18,57 +18,57 @@ def new_id() -> str:
 
 
 class Stage(str, enum.Enum):
-    COLLECTOR = "collector"  # Linksammler: geprüft, noch nicht gestartet
-    QUEUE = "queue"  # Downloadliste
+    COLLECTOR = "collector"  # link collector: checked, not yet started
+    QUEUE = "queue"  # download list
 
 
 class LinkState(str, enum.Enum):
-    # Linksammler
+    # Link collector
     UNCHECKED = "unchecked"
     CHECKING = "checking"
     ONLINE = "online"
     OFFLINE = "offline"
-    UNKNOWN = "unknown"  # Prüfung nicht möglich (kein Plugin, Fehler)
-    # Downloadliste
+    UNKNOWN = "unknown"  # check not possible (no plugin, error)
+    # download list
     QUEUED = "queued"
-    STARTING = "starting"  # Hoster-Plugin ermittelt den Direktlink
+    STARTING = "starting"  # hoster plugin resolves the direct link
     DOWNLOADING = "downloading"
-    WAITING = "waiting"  # vorübergehender Fehler, neuer Versuch ab retry_at
-    PAUSED = "paused"  # vom Nutzer gestoppt
+    WAITING = "waiting"  # temporary error, retry from retry_at
+    PAUSED = "paused"  # stopped by the user
     FINISHED = "finished"
-    SKIPPED = "skipped"  # Datei existierte bereits
+    SKIPPED = "skipped"  # file already existed
     FAILED = "failed"
 
 
-#: Zustände, in denen der Link fertig auf der Platte liegt.
+#: States in which the link is finished on disk.
 DONE_STATES = frozenset({LinkState.FINISHED, LinkState.SKIPPED})
-#: Zustände, in denen gerade ein Download-Task läuft.
+#: States in which a download task is currently running.
 ACTIVE_STATES = frozenset({LinkState.STARTING, LinkState.DOWNLOADING})
 
 
 class ExtractState(str, enum.Enum):
-    NONE = "none"  # (noch) nichts zu entpacken
-    PENDING = "pending"  # wartet auf Entpack-Warteschlange
+    NONE = "none"  # nothing (yet) to extract
+    PENDING = "pending"  # waiting in the extraction queue
     RUNNING = "running"
     DONE = "done"
     FAILED = "failed"
-    PASSWORD = "password"  # kein bekanntes Passwort passt
+    PASSWORD = "password"  # no known password fits
 
 
 @dataclass
 class Link:
     url: str
     id: str = field(default_factory=new_id)
-    name: str = ""  # Dateiname (aus Container, Online-Prüfung oder Download)
+    name: str = ""  # file name (from container, online check or download)
     size: int | None = None
     hoster: str = ""
     state: LinkState = LinkState.UNCHECKED
-    message: str = ""  # Status-/Fehlertext für die Anzeige
+    message: str = ""  # status/error text for display
     downloaded: int = 0
     attempts: int = 0
     retry_at: float = 0.0
-    via: str = ""  # Multi-Hoster, über den geladen wird/wurde (z. B. "Real-Debrid")
-    # nur zur Laufzeit, nicht gespeichert
+    via: str = ""  # multi-hoster used for the download, now or earlier (e.g. "Real-Debrid")
+    # runtime only, not saved
     speed: float = 0.0
 
     _PERSIST = ("url", "id", "name", "size", "hoster", "state", "message", "downloaded", "attempts", "retry_at",
@@ -103,14 +103,14 @@ class Package:
     links: list[Link] = field(default_factory=list)
     passwords: list[str] = field(default_factory=list)
     comment: str = ""
-    source: str = ""  # Herkunft, z. B. Name der DLC-Datei
-    folder: str = ""  # Zielordner (absolut); leer = Standard aus den Einstellungen
+    source: str = ""  # origin, e.g. name of the DLC file
+    folder: str = ""  # target folder (absolute); empty = default from the settings
     added: float = field(default_factory=time.time)
     extract_state: ExtractState = ExtractState.NONE
     extract_progress: float = 0.0
     extract_message: str = ""
-    extracted: list[str] = field(default_factory=list)  # erste Volumes bereits entpackter Archive
-    auto_name: bool = False  # Name nach der Linkprüfung aus den Dateinamen ableiten
+    extracted: list[str] = field(default_factory=list)  # first volumes of already extracted archives
+    auto_name: bool = False  # derive the name from the file names after the link check
 
     _PERSIST = ("name", "id", "passwords", "comment", "source", "folder", "added",
                 "extract_state", "extract_message", "extracted", "auto_name")
@@ -134,7 +134,7 @@ class Package:
         return pkg
 
     def totals(self) -> dict[str, Any]:
-        """Summen für die Paketzeile."""
+        """Totals for the package row."""
         size = 0
         size_known = True
         done = 0

@@ -1,4 +1,4 @@
-"""HydraDL – Download-Manager für KDE Plasma und GNOME."""
+"""HydraDL – download manager for KDE Plasma and GNOME."""
 
 __version__ = "0.1.0"
 APP_ID = "hydradl"

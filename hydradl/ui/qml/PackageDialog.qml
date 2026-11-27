@@ -64,7 +64,7 @@ Kirigami.Dialog {
             id: passwords
             Kirigami.FormData.label: qsTr("Passwords:")
             Layout.fillWidth: true
-            // Höhe direkt setzen: FormLayout richtet sich nach implicitHeight
+            // set the height directly: FormLayout goes by implicitHeight
             implicitHeight: Kirigami.Units.gridUnit * 5
             wrapMode: TextEdit.NoWrap
             placeholderText: qsTr("one per line")

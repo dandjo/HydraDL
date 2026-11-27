@@ -1,4 +1,4 @@
-"""Anzeigeformate: Texte über i18n, Zahlen und Daten im Format der gewählten Sprache (QLocale-Standard)."""
+"""Display formats: texts via i18n, numbers and dates in the format of the chosen language (QLocale default)."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ _UNITS = ("B", "KiB", "MiB", "GiB", "TiB")
 
 
 def number(value: float, decimals: int = 2) -> str:
-    """Kommazahl im Format der Sprache, ohne Tausendertrennzeichen („1000,00“ statt „1 000,00“)."""
+    """Decimal number in the language's format, without thousands separators ("1000,00" instead of "1 000,00")."""
     locale = QLocale()
     locale.setNumberOptions(locale.numberOptions() | QLocale.NumberOption.OmitGroupSeparator)
     return locale.toString(float(value), "f", decimals)
@@ -38,7 +38,7 @@ def speed(value: float | None) -> str:
 
 
 def percent(fraction: float) -> str:
-    return _("{percent}%").format(percent=int(max(0.0, min(1.0, fraction)) * 100 + 1e-6))  # abgerundet, ohne 0.29 -> 28
+    return _("{percent}%").format(percent=int(max(0.0, min(1.0, fraction)) * 100 + 1e-6))  # rounded down, without 0.29 -> 28
 
 
 def duration(seconds: float | None) -> str:
@@ -59,7 +59,7 @@ def eta(remaining: int | None, rate: float) -> str:
 
 
 def date(timestamp: float) -> str:
-    """Datum mit vierstelligem Jahr im kurzen Format der Sprache."""
+    """Date with a four-digit year in the language's short format."""
     fmt = QLocale().dateFormat(QLocale.FormatType.ShortFormat)
     if "yyyy" not in fmt:
         fmt = fmt.replace("yy", "yyyy")
@@ -67,7 +67,7 @@ def date(timestamp: float) -> str:
 
 
 def date_time(timestamp: float) -> str:
-    """Uhrzeit, bei anderem Tag mit Datum davor."""
+    """Time of day, preceded by the date if it is a different day."""
     moment = QDateTime.fromSecsSinceEpoch(int(timestamp))
     clock = QLocale().toString(moment.time(), QLocale.FormatType.ShortFormat)
     if moment.date() == QDate.currentDate():

@@ -1,4 +1,4 @@
-"""DLC-Tests mit einem selbst gebauten Container und simuliertem Entschlüsselungsdienst."""
+"""DLC tests with a hand-built container and a simulated decryption service."""
 
 import asyncio
 import base64
@@ -24,23 +24,23 @@ def encrypt(key: bytes, iv: bytes, data: bytes) -> bytes:
 
 
 XML = f"""<dlc><header><generator><app>{b64('Test')}</app></generator></header><content>
-<package name="{b64('Mein Backup')}" passwords="{b64('{"geheim","beispiel.org"}')}" comment="{b64('Kommentar')}">
+<package name="{b64('My Backup')}" passwords="{b64('{"secret","example.org"}')}" comment="{b64('Comment')}">
   <file><url>{b64('https://ddownload.com/abcdefabcdef/backup.part1.rar')}</url>
         <filename>{b64('backup.part1.rar')}</filename><size>{b64('1048576000')}</size></file>
   <file><url>{b64('https://ddownload.com/abcdefabcde2/backup.part2.rar')}</url>
         <filename>{b64('backup.part2.rar')}</filename><size>{b64('0')}</size></file>
   <file><url>{b64('javascript:alert(1)')}</url></file>
 </package>
-<package name="{b64('Zweites')}"><file><url>{b64('https://example.org/x.zip')}</url></file></package>
+<package name="{b64('Second')}"><file><url>{b64('https://example.org/x.zip')}</url></file></package>
 </content></dlc>"""
 
 
 def make_container(xml: str = XML) -> tuple[bytes, bytes]:
-    """Baut einen DLC-Container; gibt (Dateiinhalt, rc für den Dienst) zurück."""
+    """Builds a DLC container; returns (file content, rc for the service)."""
     data_key = os.urandom(16)
     payload = encrypt(data_key, data_key, base64.b64encode(xml.encode()))
-    rc = encrypt(dlc.STATIC_KEY, dlc.STATIC_IV, data_key)  # Dienst liefert das, was zu data_key entschlüsselt
-    container_key = base64.b64encode(os.urandom(66)).decode()  # 88 Zeichen
+    rc = encrypt(dlc.STATIC_KEY, dlc.STATIC_IV, data_key)  # the service returns what decrypts to data_key
+    container_key = base64.b64encode(os.urandom(66)).decode()  # 88 characters
     assert len(container_key) == 88
     return (base64.b64encode(payload).decode() + container_key).encode(), rc
 
@@ -54,7 +54,7 @@ def client_for(rc: bytes | None, seen: list):
     return httpx.AsyncClient(transport=httpx.MockTransport(handler))
 
 
-SERVICE = "https://dlc-key.example/service.php"  # Testadresse, die MockTransport beantwortet
+SERVICE = "https://dlc-key.example/service.php"  # test address answered by MockTransport
 
 
 def run(raw, rc, seen=None, service=SERVICE):
@@ -68,14 +68,14 @@ def test_decrypt_roundtrip():
     raw, rc = make_container()
     seen = []
     packages = run(raw, rc, seen)
-    assert [p.name for p in packages] == ["Mein Backup", "Zweites"]
+    assert [p.name for p in packages] == ["My Backup", "Second"]
     backup = packages[0]
-    assert backup.passwords == ["geheim", "beispiel.org"]
-    assert backup.comment == "Kommentar"
+    assert backup.passwords == ["secret", "example.org"]
+    assert backup.comment == "Comment"
     assert [(l.name, l.size) for l in backup.links] == [("backup.part1.rar", 1048576000), ("backup.part2.rar", None)]
     assert backup.links[0].url == "https://ddownload.com/abcdefabcdef/backup.part1.rar"
-    assert len(backup.links) == 2  # javascript:-URL verworfen
-    # Der Schlüssel (letzte 88 Zeichen) geht an den Dienst
+    assert len(backup.links) == 2  # javascript: URL dropped
+    # The key (last 88 characters) goes to the service
     req = seen[0]
     assert str(req.url).startswith(SERVICE + "?")
     assert req.url.params["data"] == raw.decode()[-88:]
@@ -108,7 +108,7 @@ def test_without_service_address_nothing_is_sent():
 ])
 def test_service_address_setting_is_checked(value, stored):
     assert Settings.from_dict({"dlc_service_url": value}).dlc_service_url == stored
-    assert Settings().dlc_service_url == ""  # HydraDL bringt keine Adresse mit
+    assert Settings().dlc_service_url == ""  # HydraDL ships no address
 
 
 def test_service_without_key():
@@ -125,7 +125,7 @@ def test_wrong_key_gives_clear_error():
 
 def test_not_a_dlc():
     with pytest.raises(ContainerError, match="Not a valid DLC"):
-        run(b"<html>hallo</html>", b"x" * 16)
+        run(b"<html>hello</html>", b"x" * 16)
 
 
 def test_entities_rejected():
@@ -136,6 +136,6 @@ def test_entities_rejected():
 
 
 def test_single_password_and_plain_fields():
-    assert dlc._passwords("nur-eins") == ["nur-eins"]
+    assert dlc._passwords("only-one") == ["only-one"]
     assert dlc._passwords('{"a","b\\"c",""}') == ["a", 'b"c']
-    assert dlc._text("kein base64!") == "kein base64!"
+    assert dlc._text("not base64!") == "not base64!"

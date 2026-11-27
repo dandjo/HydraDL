@@ -1,8 +1,8 @@
-"""Schnittstelle für Hoster-Plugins.
+"""Interface for hoster plugins.
 
-Ein Plugin erkennt seine URLs, prüft Links (online, Name, Größe), liefert
-Kontoinformationen und ermittelt für einen Link den direkten Download.
-Den eigentlichen Datentransfer übernimmt die Engine (``core.http``).
+A plugin recognizes its URLs, checks links (online, name, size), provides
+account information and determines the direct download for a link.
+The engine (``core.http``) handles the actual data transfer.
 """
 
 from __future__ import annotations
@@ -24,30 +24,30 @@ if TYPE_CHECKING:
     from ..core.accounts import Account
 
 BROWSER_UA = "Mozilla/5.0 (X11; Linux x86_64; rv:145.0) Gecko/20100101 Firefox/145.0"
-#: User-Agent für offizielle APIs (allgemein, ohne persönliche Angaben)
+#: User-Agent for official APIs (generic, no personal details)
 API_UA = f"HydraDL/{__version__}"
 
 
-# --- Fehler -----------------------------------------------------------------
+# --- Errors -----------------------------------------------------------------
 
 class HosterError(Exception):
-    """Basisklasse; die Nachricht ist übersetzbarer Text und wird so angezeigt."""
+    """Base class; the message is translatable text and is displayed as is."""
 
 
 class FileOfflineError(HosterError):
-    """Datei gelöscht oder existiert nicht – kein neuer Versuch."""
+    """File deleted or does not exist – no retry."""
 
 
 class AccountRequiredError(HosterError):
-    """Für diesen Link wird ein (Premium-)Konto benötigt."""
+    """A (premium) account is required for this link."""
 
 
 class AccountError(HosterError):
-    """Zugangsdaten ungültig, Konto gesperrt oder Premium abgelaufen."""
+    """Credentials invalid, account blocked or premium expired."""
 
 
 class TemporaryError(HosterError):
-    """Vorübergehend – später erneut versuchen."""
+    """Temporary – try again later."""
 
     def __init__(self, message: str, retry_after: float = 60.0):
         super().__init__(message)
@@ -55,25 +55,25 @@ class TemporaryError(HosterError):
 
 
 class AccountUnavailableError(TemporaryError):
-    """Konto vorübergehend nicht nutzbar (Limit, IP-Sperre …) – es wird für
-    ``retry_after`` Sekunden pausiert, andere Wege werden versucht."""
+    """Account temporarily unusable (limit, IP ban …) – it is paused for
+    ``retry_after`` seconds and other routes are tried."""
 
 
 class TrafficLimitError(AccountUnavailableError):
-    """Traffic-/Downloadlimit des Kontos erreicht."""
+    """Account traffic/download limit reached."""
 
 
 class HostUnavailableError(TemporaryError):
-    """Ein Multi-Hoster kann diesen Hoster gerade nicht laden (Wartung, Tageslimit,
-    nicht unterstützt). Er wird dafür ``retry_after`` Sekunden übergangen."""
+    """A multi-hoster cannot currently load this hoster (maintenance, daily limit,
+    unsupported). It is skipped for it for ``retry_after`` seconds."""
 
 
 class PreparingError(TemporaryError):
-    """Der Dienst bereitet die Datei noch vor (z. B. Download auf seinen Server);
-    später erneut nachfragen, zählt nicht als Fehlversuch."""
+    """The service is still preparing the file (e.g. downloading it to its server);
+    ask again later, does not count as a failed attempt."""
 
 
-# --- Datentypen ---------------------------------------------------------------
+# --- Data types ---------------------------------------------------------------
 
 class Availability(str, enum.Enum):
     ONLINE = "online"
@@ -105,14 +105,14 @@ class DirectDownload:
 class AccountInfo:
     valid: bool
     premium: bool = False
-    expires: float | None = None  # Unix-Zeit
-    traffic_left: int | None = None  # Bytes, None = unbekannt/unbegrenzt
+    expires: float | None = None  # Unix time
+    traffic_left: int | None = None  # bytes, None = unknown/unlimited
     message: str = ""
 
 
 @dataclass(frozen=True)
 class AccountField:
-    key: str  # z. B. "api_key", "username", "password"
+    key: str  # e.g. "api_key", "username", "password"
     label: str
     secret: bool = False
 
@@ -120,30 +120,30 @@ class AccountField:
 # --- Plugin -------------------------------------------------------------------
 
 class HosterPlugin(ABC):
-    #: eindeutiger Name, zugleich Konto-Zuordnung, z. B. "ddownload.com"
+    #: unique name, also the account assignment, e.g. "ddownload.com"
     name: ClassVar[str]
-    #: Anzeigename, z. B. "DDownload" (leer = ``name``)
+    #: display name, e.g. "DDownload" (empty = ``name``)
     title: ClassVar[str] = ""
-    #: Domains des Hosters (für den Abgleich mit Multi-Hostern)
+    #: domains of the hoster (for matching against multi-hosters)
     domains: ClassVar[Sequence[str]] = ()
-    #: Hinweis im Dialog „Konto hinzufügen“
+    #: hint in the "Add account" dialog
     account_hint: ClassVar[str] = ""
-    #: Auffang-Plugin für beliebige Links (direkte HTTP-Downloads)
+    #: catch-all plugin for arbitrary links (direct HTTP downloads)
     generic: ClassVar[bool] = False
-    #: Multi-Hoster (Debrid-Dienst): lädt Links anderer Hoster über das eigene Konto
+    #: multi-hoster (debrid service): loads links of other hosters through its own account
     multi_hoster: ClassVar[bool] = False
-    #: reguläre Ausdrücke für unterstützte URLs (case-insensitive)
+    #: regular expressions for supported URLs (case-insensitive)
     patterns: ClassVar[Sequence[str]] = ()
-    #: Felder, die ein Konto dieses Hosters braucht (leer = keine Konten)
+    #: fields an account of this hoster needs (empty = no accounts)
     account_fields: ClassVar[Sequence[AccountField]] = ()
-    #: Ohne Konto keine Downloads (z. B. weil Free-Modus Captchas bräuchte)
+    #: no downloads without an account (e.g. because free mode would need captchas)
     requires_account: ClassVar[bool] = False
-    #: gleichzeitige Downloads je Hoster (None = nur das globale Limit)
+    #: concurrent downloads per hoster (None = only the global limit)
     max_parallel: ClassVar[int | None] = None
-    #: so viele Links prüft check_links auf einmal
+    #: number of links check_links checks at once
     check_batch_size: ClassVar[int] = 50
-    #: Anmeldung im Browserfenster (z. B. wegen Captcha beim Login): Login-Seite,
-    #: Cookie-Domain und das Cookie, das eine erfolgreiche Anmeldung anzeigt
+    #: sign-in in a browser window (e.g. because of a login captcha): login page,
+    #: cookie domain and the cookie that indicates a successful sign-in
     login_url: ClassVar[str | None] = None
     login_domain: ClassVar[str] = ""
     login_cookie: ClassVar[str] = ""
@@ -161,35 +161,35 @@ class HosterPlugin(ABC):
         return _(cls.title) if cls.title else cls.name
 
     def normalize_url(self, url: str) -> str:
-        """Kanonische Form (z. B. für Duplikaterkennung)."""
+        """Canonical form (e.g. for duplicate detection)."""
         return url.strip()
 
     async def check_links(self, client: httpx.AsyncClient, urls: Sequence[str],
                           account: "Account | None") -> list[LinkInfo]:
-        """Standard: kein Check möglich. Plugins überschreiben das."""
+        """Default: no check possible. Plugins override this."""
         return [LinkInfo(u, Availability.UNKNOWN) for u in urls]
 
     async def account_info(self, client: httpx.AsyncClient, account: "Account") -> AccountInfo:
         return AccountInfo(valid=True)
 
     async def aclose(self) -> None:
-        """Eigene Verbindungen/Sitzungen schließen (beim Beenden)."""
+        """Close own connections/sessions (on shutdown)."""
 
     @abstractmethod
     async def resolve(self, client: httpx.AsyncClient, url: str,
                       account: "Account | None") -> DirectDownload:
-        """Ermittelt den direkten Download (wirft HosterError-Unterklassen)."""
+        """Determines the direct download (raises HosterError subclasses)."""
 
 
 class MultiHosterPlugin(HosterPlugin):
-    """Debrid-Dienst: lädt Links anderer Hoster. Erkennt selbst keine URLs; die
-    Engine fragt anhand der unterstützten Domains, ob er einen Link übernehmen kann."""
+    """Debrid service: loads links of other hosters. Recognizes no URLs itself; the
+    engine asks, based on the supported domains, whether it can take over a link."""
 
     multi_hoster = True
     requires_account = True
-    #: so lange gilt die abgerufene Hosterliste (Sekunden)
+    #: how long the fetched hoster list is valid (seconds)
     hosts_ttl: ClassVar[float] = 6 * 3600
-    #: nach einem Fehler beim Abruf der Liste so lange warten
+    #: how long to wait after a failure fetching the list
     hosts_retry: ClassVar[float] = 600
 
     def __init__(self) -> None:
@@ -209,7 +209,7 @@ class MultiHosterPlugin(HosterPlugin):
         return found
 
     def hosts_failed(self, account: "Account") -> None:
-        """Abruf fehlgeschlagen: alte Liste behalten, in ``hosts_retry`` Sekunden erneut."""
+        """Fetch failed: keep the old list, try again in ``hosts_retry`` seconds."""
         old = self.cached_hosts(account)
         self._hosts[account.id] = (time.time() - self.hosts_ttl + self.hosts_retry, old)
 
@@ -218,7 +218,7 @@ class MultiHosterPlugin(HosterPlugin):
 
     @abstractmethod
     async def fetch_hosts(self, client: httpx.AsyncClient, account: "Account") -> Iterable[str]:
-        """Domains, die der Dienst mit diesem Konto herunterladen kann."""
+        """Domains the service can download with this account."""
 
     async def check_links(self, client: httpx.AsyncClient, urls: Sequence[str],
                           account: "Account | None") -> list[LinkInfo]:
@@ -226,10 +226,10 @@ class MultiHosterPlugin(HosterPlugin):
                 for u in urls]
 
 
-# --- Hilfsfunktionen -----------------------------------------------------------
+# --- Helpers -----------------------------------------------------------
 
 def normalize_domain(value: str) -> str:
-    """„HTTPS://www.Example.com/“ → „example.com“."""
+    """"HTTPS://www.Example.com/" → "example.com"."""
     value = str(value or "").strip().lower()
     if "://" in value:
         value = urlsplit(value).hostname or ""
@@ -238,11 +238,11 @@ def normalize_domain(value: str) -> str:
 
 
 def domain_candidates(url: str, extra: Sequence[str] = ()) -> list[str]:
-    """Host eines Links und seine übergeordneten Domains (a.b.example.com →
+    """Host of a link and its parent domains (a.b.example.com →
     a.b.example.com, b.example.com, example.com) plus ``extra``."""
     host = normalize_domain(urlsplit(url.strip()).hostname or "")
     if not host or ":" in host or re.fullmatch(r"[\d.]+", host):
-        out = [host] if host else []  # IP-Adresse: nicht zerlegen
+        out = [host] if host else []  # IP address: do not split
     else:
         labels = host.split(".")
         out = [".".join(labels[i:]) for i in range(max(1, len(labels) - 1))]
@@ -252,10 +252,10 @@ def domain_candidates(url: str, extra: Sequence[str] = ()) -> list[str]:
 
 async def fetch_json(client: httpx.AsyncClient, method: str, url: str, service: str,
                      **kwargs: Any) -> tuple[httpx.Response, Any]:
-    """API-Aufruf mit einheitlicher Behandlung von Netz- und Serverfehlern.
+    """API call with uniform handling of network and server errors.
 
-    Gibt Antwort und gelesenes JSON zurück; die Auswertung (Fehlercodes im JSON)
-    übernimmt das Plugin. Ohne lesbares JSON wird ein ``TemporaryError`` geworfen.
+    Returns the response and the parsed JSON; evaluating it (error codes in the JSON)
+    is left to the plugin. Without readable JSON a ``TemporaryError`` is raised.
     """
     kwargs.setdefault("timeout", 30)
     kwargs["headers"] = {"User-Agent": API_UA, "Accept": "application/json", **kwargs.get("headers", {})}

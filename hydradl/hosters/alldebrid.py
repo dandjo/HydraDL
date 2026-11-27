@@ -1,13 +1,13 @@
-"""AllDebrid (Multi-Hoster) über die offizielle API v4/v4.1.
+"""AllDebrid (multi-hoster) via the official API v4/v4.1.
 
-Doku: https://docs.alldebrid.com/
-* Konto = API-Key (alldebrid.com/apikeys), als Bearer-Header. Der früher verlangte
-  ``agent``-Parameter ist seit 01/2025 optional; HydraDL sendet nur den
-  allgemeinen Namen „HydraDL“.
-* ``/v4.1/user/hosts`` – Hoster dieses Kontos, ``/v4/link/unlock`` – Direktlink,
-  ``/v4/link/infos`` – Linkprüfung. Manche Links werden verzögert erzeugt
-  (``delayed``); dann wird ``/v4/link/delayed`` später erneut abgefragt.
-* Limit: 12 Anfragen pro Sekunde, 600 pro Minute.
+Docs: https://docs.alldebrid.com/
+* Account = API key (alldebrid.com/apikeys), sent as a Bearer header. The ``agent``
+  parameter that used to be required has been optional since 01/2025; HydraDL only
+  sends the generic name "HydraDL".
+* ``/v4.1/user/hosts`` – hosters of this account, ``/v4/link/unlock`` – direct link,
+  ``/v4/link/infos`` – link check. Some links are generated with a delay
+  (``delayed``); ``/v4/link/delayed`` is then polled again later.
+* Limit: 12 requests per second, 600 per minute.
 """
 
 from __future__ import annotations
@@ -41,7 +41,7 @@ class AllDebrid(MultiHosterPlugin):
 
     def __init__(self) -> None:
         super().__init__()
-        self._delayed: dict[tuple[str, str], int] = {}  # (Konto, Link) -> Delayed-ID
+        self._delayed: dict[tuple[str, str], int] = {}  # (account, link) -> delayed ID
 
     async def _api(self, client: httpx.AsyncClient, method: str, path: str, account: "Account",
                    **kwargs: Any) -> dict:
@@ -93,7 +93,7 @@ class AllDebrid(MultiHosterPlugin):
             return TemporaryError(_("AllDebrid: preparation expired – trying again"), 5)
         return TemporaryError(text, 300)
 
-    # -- Konto & Hoster ------------------------------------------------------
+    # -- Account & hosters ---------------------------------------------------
     async def account_info(self, client: httpx.AsyncClient, account: "Account") -> AccountInfo:
         data = await self._api(client, "GET", "v4/user", account)
         user = data.get("user") or {}
@@ -112,7 +112,7 @@ class AllDebrid(MultiHosterPlugin):
                 out.extend(str(d) for d in entry.get("domains") or [])
         return out
 
-    # -- Linkprüfung -------------------------------------------------------
+    # -- Link check --------------------------------------------------------
     async def check_links(self, client: httpx.AsyncClient, urls: Sequence[str],
                           account: "Account | None") -> list[LinkInfo]:
         if account is None:

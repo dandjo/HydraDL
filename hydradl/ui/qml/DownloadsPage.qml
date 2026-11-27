@@ -59,7 +59,7 @@ Kirigami.Page {
         visible: hydra.downloads.packageCount > 0
         treeModel: hydra.downloads
         stateKey: "queue"
-        // Größe, Hoster, Fortschritt, Geschwindigkeit, Restzeit, Status
+        // size, hoster, progress, speed, remaining time, status
         fixedWidths: [Kirigami.Units.gridUnit * 6, Kirigami.Units.gridUnit * 11, Kirigami.Units.gridUnit * 9,
                       Kirigami.Units.gridUnit * 6, Kirigami.Units.gridUnit * 5, Kirigami.Units.gridUnit * 16]
         onMenuRequested: ids => {

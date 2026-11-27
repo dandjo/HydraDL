@@ -1,13 +1,13 @@
-"""Entpacken von Archiven (Multipart-Erkennung und 7-Zip-Anbindung).
+"""Archive extraction (multipart detection and 7-Zip integration).
 
-Befunde zu 7-Zip 26.00 (verifiziert):
-* Gesplittete ZIPs (``name.z01``, ``name.z02``, ``name.zip``; erzeugt mit
-  ``zip -s 100k``) öffnet 7z direkt über ``name.zip`` - ein Merge mit
-  ``zip -s 0`` ist nicht nötig.
-* 7z entfernt absolute Pfade und ``..`` beim Entpacken selbst; Einträge wie
-  ``../evil.txt`` landen innerhalb des Zielordners.
-* Ohne ``-p`` fragt 7z bei Passwortbedarf auf stdin nach; deshalb wird immer
-  ein ``-p`` übergeben (ggf. ein Dummy-Passwort).
+Findings for 7-Zip 26.00 (verified):
+* Split ZIPs (``name.z01``, ``name.z02``, ``name.zip``; created with
+  ``zip -s 100k``) are opened by 7z directly via ``name.zip`` - merging with
+  ``zip -s 0`` is not necessary.
+* 7z strips absolute paths and ``..`` itself while extracting; entries like
+  ``../evil.txt`` end up inside the target folder.
+* Without ``-p``, 7z asks for a password on stdin when one is needed; therefore a
+  ``-p`` is always passed (a dummy password if necessary).
 """
 
 from __future__ import annotations
@@ -23,7 +23,7 @@ from pathlib import Path
 from ..i18n import _
 
 # ---------------------------------------------------------------------------
-# Gruppierung
+# Grouping
 # ---------------------------------------------------------------------------
 
 
@@ -54,8 +54,8 @@ def _consecutive(nums: Iterable[int], start: int) -> bool:
 
 
 def group_archives(names: Iterable[str]) -> list[ArchiveGroup]:
-    """Gruppiert Dateinamen zu Archivsätzen (reine Funktion, ohne Dateizugriff)."""
-    # Schlüssel (Familie, base.lower()) -> {"base": str, "vols": [(nr, name)]}
+    """Groups file names into archive sets (pure function, no file access)."""
+    # Key (family, base.lower()) -> {"base": str, "vols": [(nr, name)]}
     sets: dict[tuple[str, str], dict] = {}
 
     def add(family: str, base: str, nr: int, name: str, key: str | None = None) -> None:
@@ -69,7 +69,7 @@ def group_archives(names: Iterable[str]) -> list[ArchiveGroup]:
         elif m := _RE_RAR_OLD.match(name):
             add("rar-old", m["base"], 0 if m["rar"] else int(m["n"]) + 1, name)
         elif m := _RE_ZIP.match(name):
-            # .zip kommt zuletzt, wird aber als Startvolume geführt (Nr. 0)
+            # .zip comes last, but is treated as the start volume (no. 0)
             add("zip", m["base"], 0 if m["zip"] else int(m["n"]), name)
         elif m := _RE_SPLIT.match(name):
             full = m["base"]
@@ -113,12 +113,12 @@ def group_archives(names: Iterable[str]) -> list[ArchiveGroup]:
 
 
 # ---------------------------------------------------------------------------
-# 7z-Aufruf
+# 7z invocation
 # ---------------------------------------------------------------------------
 
 
 def find_7z() -> str | None:
-    """Pfad zu 7zz / 7z / 7za (in dieser Reihenfolge) oder None."""
+    """Path to 7zz / 7z / 7za (in this order) or None."""
     for exe in ("7zz", "7z", "7za"):
         if path := shutil.which(exe):
             return path
@@ -126,19 +126,19 @@ def find_7z() -> str | None:
 
 
 class ExtractError(Exception):
-    """Allgemeiner Fehler beim Entpacken."""
+    """General extraction error."""
 
 
 class WrongPasswordError(ExtractError):
-    """Kein Passwort passt bzw. Passwort erforderlich."""
+    """No password fits, or a password is required."""
 
 
 class MissingVolumeError(ExtractError):
-    """Ein Teilarchiv fehlt oder das Archiv endet unerwartet."""
+    """A volume is missing or the archive ends unexpectedly."""
 
 
 class SevenZipNotFoundError(ExtractError):
-    """7-Zip ist nicht installiert."""
+    """7-Zip is not installed."""
 
 
 @dataclass
@@ -149,8 +149,8 @@ class ArchiveInfo:
     total_size: int
 
 
-# Passt zu keinem realen Passwort; verhindert die Passwortabfrage auf stdin.
-_DUMMY_PASSWORD = "§hydradl-kein-passwort-7f3a9c2e41b8§"
+# Matches no real password; prevents the password prompt on stdin.
+_DUMMY_PASSWORD = "§hydradl-no-password-7f3a9c2e41b8§"
 
 _RE_PERCENT = re.compile(r"(\d{1,3})%")
 _RE_SPLIT_CHUNKS = re.compile(rb"[\r\b\n]")
@@ -168,7 +168,7 @@ def _resolve(seven_zip: str | None) -> str:
 async def _run(
     exe: str, args: Sequence[str], on_percent: Callable[[int], None] | None = None
 ) -> tuple[int, str]:
-    """Startet 7z, liefert (Exitcode, Ausgabe). Bei Abbruch wird der Prozess beendet."""
+    """Starts 7z, returns (exit code, output). The process is terminated on cancellation."""
     env = dict(os.environ, LC_ALL="C.UTF-8", LANG="C.UTF-8")
     try:
         proc = await asyncio.create_subprocess_exec(
@@ -257,7 +257,7 @@ def _classify(rc: int, out: str, action: str) -> ExtractError:
 
 
 def _parse_listing(out: str) -> tuple[ArchiveInfo, list[tuple[str, int]]]:
-    """Parst `7z l -slt`; liefert Info und verschlüsselte Dateien (Name, Größe)."""
+    """Parses `7z l -slt`; returns info and encrypted files (name, size)."""
     _, sep, body = out.partition("\n----------")
     files = total = 0
     encrypted = False
@@ -303,7 +303,7 @@ async def _list(
 async def probe(
     archive: Path, password: str | None = None, *, seven_zip: str | None = None
 ) -> ArchiveInfo:
-    """Liest den Archivinhalt (`7z l -slt`) und liefert Eckdaten."""
+    """Reads the archive contents (`7z l -slt`) and returns key facts."""
     return (await _probe(archive, password, seven_zip))[0]
 
 
@@ -325,7 +325,7 @@ async def _probe(archive: Path, password: str | None, seven_zip: str | None):
 async def find_password(
     archive: Path, candidates: Sequence[str], *, seven_zip: str | None = None
 ) -> str | None:
-    """None bei unverschlüsseltem Archiv, sonst das erste passende Passwort."""
+    """None for an unencrypted archive, otherwise the first matching password."""
     exe = _resolve(seven_zip)
     cands = [c for c in dict.fromkeys(candidates) if c]
     try:
@@ -361,7 +361,7 @@ async def find_password(
 
 
 # ---------------------------------------------------------------------------
-# Entpacken
+# Extraction
 # ---------------------------------------------------------------------------
 
 _OVERWRITE = {"overwrite": "-aoa", "skip": "-aos", "rename": "-aou"}
@@ -376,7 +376,7 @@ async def extract(
     progress: Callable[[float], None] | None = None,
     seven_zip: str | None = None,
 ) -> str | None:
-    """Entpackt `archive` (erstes Volume) nach `dest`; liefert das benutzte Passwort."""
+    """Extracts `archive` (first volume) to `dest`; returns the password used."""
     if overwrite not in _OVERWRITE:
         raise ExtractError(_("Unknown overwrite mode: {mode}").format(mode=repr(overwrite)))
     exe = _resolve(seven_zip)

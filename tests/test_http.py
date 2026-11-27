@@ -78,7 +78,7 @@ def test_name_from_content_disposition(file_server, tmp_path):
 def test_html_instead_of_file_is_temporary(file_server, tmp_path):
     url = file_server.add("page", b"<html>login</html>", type="text/html")
     with pytest.raises(TemporaryError):
-        run(_download(url, tmp_path, "urlaub.mkv"))
+        run(_download(url, tmp_path, "holiday.mkv"))
 
 
 def test_sanitize_filename():

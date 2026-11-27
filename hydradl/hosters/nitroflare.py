@@ -1,11 +1,11 @@
-"""Nitroflare (nitroflare.com, nitro.download) – nur Premium, über die API v2.
+"""Nitroflare (nitroflare.com, nitro.download) – premium only, via the API v2.
 
-Doku: https://nitroflare.com/member?s=general-api
-* Konto = E-Mail-Adresse + Premium-Key (nicht das Passwort).
-* ``getFileInfo`` prüft bis zu 100 Dateien ohne Konto, ``getKeyInfo`` liefert den
-  Kontostatus, ``getDownloadLink`` den Direktlink.
-* Fehlercode 12 bedeutet, dass Nitroflare für die API ein Captcha verlangt. HydraDL
-  löst keine Captchas: das Konto wird pausiert und später erneut versucht.
+Docs: https://nitroflare.com/member?s=general-api
+* Account = email address + premium key (not the password).
+* ``getFileInfo`` checks up to 100 files without an account, ``getKeyInfo`` returns the
+  account status, ``getDownloadLink`` the direct link.
+* Error code 12 means Nitroflare demands a captcha for the API. HydraDL does not
+  solve captchas: the account is paused and retried later.
 """
 
 from __future__ import annotations
@@ -88,7 +88,7 @@ class Nitroflare(HosterPlugin):
             raise AccountError(_("Nitroflare: enter email address and premium key"))
         return {"user": user, "premiumKey": key}
 
-    # -- Linkprüfung -------------------------------------------------------
+    # -- Link check --------------------------------------------------------
     async def check_links(self, client: httpx.AsyncClient, urls: Sequence[str],
                           account: "Account | None") -> list[LinkInfo]:
         ids = {u: file_id(u) for u in urls}
@@ -112,7 +112,7 @@ class Nitroflare(HosterPlugin):
                                     size=to_int(entry.get("size"))))
         return out
 
-    # -- Konto -------------------------------------------------------------
+    # -- Account -------------------------------------------------------------
     async def account_info(self, client: httpx.AsyncClient, account: "Account") -> AccountInfo:
         result = await self._api(client, "getKeyInfo", **self._credentials(account))
         expires = None

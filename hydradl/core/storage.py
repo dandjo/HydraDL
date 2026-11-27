@@ -1,4 +1,4 @@
-"""Persistenz: atomares Schreiben und die gespeicherte Paketliste."""
+"""Persistence: atomic writing and the saved package list."""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ log = logging.getLogger(__name__)
 
 
 def atomic_write_text(path: Path, text: str, mode: int = 0o600) -> None:
-    """Schreibt erst in eine temporäre Datei und ersetzt dann atomar."""
+    """Writes to a temporary file first, then replaces atomically."""
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp = tempfile.mkstemp(prefix=f".{path.name}.", dir=path.parent)
     try:
@@ -38,7 +38,7 @@ def save_packages(path: Path, packages: list[Package], meta: dict | None = None)
 
 
 def load_packages(path: Path) -> tuple[list[Package], dict]:
-    """Gibt (Pakete, Metadaten) zurück."""
+    """Returns (packages, metadata)."""
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
     except FileNotFoundError:
@@ -60,7 +60,7 @@ def load_packages(path: Path) -> tuple[list[Package], dict]:
             log.warning("Package skipped (%s): %r", exc, raw.get("name"))
             continue
         for link in pkg.links:
-            # Beim Beenden laufende Downloads werden beim nächsten Start fortgesetzt.
+            # Downloads running at exit are resumed at the next start.
             if link.state in ACTIVE_STATES or link.state == LinkState.WAITING:
                 link.state = LinkState.QUEUED
                 link.message = ""

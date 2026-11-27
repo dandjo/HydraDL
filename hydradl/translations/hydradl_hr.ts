@@ -304,6 +304,10 @@
             <translation>Nema slobodnog naziva datoteke za {name}</translation>
         </message>
         <message>
+            <source>Server sent the wrong byte range</source>
+            <translation>Poslužitelj je poslao pogrešan raspon bajtova</translation>
+        </message>
+        <message>
             <source>Connection lost, resuming</source>
             <translation>Veza je izgubljena, nastavlja se</translation>
         </message>
@@ -453,7 +457,7 @@
         </message>
         <message>
             <source>Will be downloaded via {service}</source>
-            <extracomment>User-Agent für offizielle APIs (allgemein, ohne persönliche Angaben) eindeutiger Name, zugleich Konto-Zuordnung, z. B. "ddownload.com" Anzeigename, z. B. "DDownload" (leer = ``name``) Domains des Hosters (für den Abgleich mit Multi-Hostern) Hinweis im Dialog „Konto hinzufügen“ Auffang-Plugin für beliebige Links (direkte HTTP-Downloads) Multi-Hoster (Debrid-Dienst): lädt Links anderer Hoster über das eigene Konto reguläre Ausdrücke für unterstützte URLs (case-insensitive) Felder, die ein Konto dieses Hosters braucht (leer = keine Konten) Ohne Konto keine Downloads (z. B. weil Free-Modus Captchas bräuchte) gleichzeitige Downloads je Hoster (None = nur das globale Limit) so viele Links prüft check_links auf einmal Anmeldung im Browserfenster (z. B. wegen Captcha beim Login): Login-Seite, Cookie-Domain und das Cookie, das eine erfolgreiche Anmeldung anzeigt so lange gilt die abgerufene Hosterliste (Sekunden) nach einem Fehler beim Abruf der Liste so lange warten</extracomment>
+            <extracomment>User-Agent for official APIs (generic, no personal details) unique name, also the account assignment, e.g. "ddownload.com" display name, e.g. "DDownload" (empty = ``name``) domains of the hoster (for matching against multi-hosters) hint in the "Add account" dialog catch-all plugin for arbitrary links (direct HTTP downloads) multi-hoster (debrid service): loads links of other hosters through its own account regular expressions for supported URLs (case-insensitive) fields an account of this hoster needs (empty = no accounts) no downloads without an account (e.g. because free mode would need captchas) concurrent downloads per hoster (None = only the global limit) number of links check_links checks at once sign-in in a browser window (e.g. because of a login captcha): login page, cookie domain and the cookie that indicates a successful sign-in how long the fetched hoster list is valid (seconds) how long to wait after a failure fetching the list</extracomment>
             <translation>Preuzet će se putem usluge {service}</translation>
         </message>
         <message>

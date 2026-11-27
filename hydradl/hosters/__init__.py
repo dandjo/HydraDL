@@ -1,11 +1,11 @@
-"""Plugin-Verzeichnis: ordnet URLs dem passenden Hoster-Plugin zu."""
+"""Plugin registry: maps URLs to the matching hoster plugin."""
 
 from __future__ import annotations
 
 from .base import HosterPlugin
 
-# Reihenfolge = Priorität; DirectHTTP fängt als letztes alles übrige ab.
-# Multi-Hoster werden in dieser Reihenfolge gefragt, wenn ein Link ohne eigenes Konto lädt.
+# Order = priority; DirectHTTP catches everything else last.
+# Multi-hosters are asked in this order when a link is loaded without an account of its own.
 _MODULES = (
     ("ddownload", "DDownload"),
     ("rapidgator", "Rapidgator"),
@@ -53,7 +53,7 @@ def plugin_for(url: str) -> HosterPlugin | None:
 
 
 def multi_hosters() -> list[HosterPlugin]:
-    """Multi-Hoster (Debrid-Dienste) in Prioritätsreihenfolge."""
+    """Multi-hosters (debrid services) in priority order."""
     return [p for p in plugins() if p.multi_hoster]
 
 
@@ -62,5 +62,5 @@ def plugin_by_name(name: str) -> HosterPlugin | None:
 
 
 def account_plugins() -> list[HosterPlugin]:
-    """Plugins, für die man Konten anlegen kann: erst Hoster, dann Multi-Hoster."""
+    """Plugins for which accounts can be created: hosters first, then multi-hosters."""
     return sorted((p for p in plugins() if p.account_fields), key=lambda p: p.multi_hoster)

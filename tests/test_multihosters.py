@@ -1,4 +1,4 @@
-"""Multi-Hoster (Real-Debrid, AllDebrid, Premiumize) gegen nachgebaute API-Antworten."""
+"""Multi-hosters (Real-Debrid, AllDebrid, Premiumize) against recreated API responses."""
 
 import asyncio
 from urllib.parse import parse_qs
@@ -23,7 +23,7 @@ def mock(routes):
         seen.append(request)
         resp = routes.get((request.method, request.url.host, request.url.path))
         if resp is None:
-            return httpx.Response(404, json={"fehler": "nicht im Test"})
+            return httpx.Response(404, json={"error": "not in test"})
         return resp(request) if callable(resp) else resp
 
     return httpx.AsyncClient(transport=httpx.MockTransport(handler)), seen
@@ -61,12 +61,12 @@ def test_realdebrid_hosts_account_and_unrestrict():
         ("GET", "api.real-debrid.com", "/rest/1.0/hosts/domains"): httpx.Response(200, json=["rapidgator.net",
                                                                                              "www.1fichier.com"]),
         ("GET", "api.real-debrid.com", "/rest/1.0/user"): httpx.Response(200, json={
-            "username": "rdnutzer", "type": "premium", "premium": 86400, "expiration": "2030-01-01T00:00:00.000Z"}),
+            "username": "rduser", "type": "premium", "premium": 86400, "expiration": "2030-01-01T00:00:00.000Z"}),
         ("POST", "api.real-debrid.com", "/rest/1.0/unrestrict/link"): unrestrict,
     })
     plugin, acc = RealDebrid(), Account(hoster="real-debrid.com", secrets={"api_token": "T0K"})
     info = run(plugin.account_info(client, acc))
-    assert info.premium and info.expires == 1893456000 and acc.fields["username"] == "rdnutzer"
+    assert info.premium and info.expires == 1893456000 and acc.fields["username"] == "rduser"
     assert run(plugin.refresh_hosts(client, acc)) == {"rapidgator.net", "1fichier.com"}
     assert not plugin.hosts_stale(acc)
     dd = run(plugin.resolve(client, RG, acc))
@@ -119,7 +119,7 @@ def test_alldebrid_hosts_unlock_and_delayed():
         ("GET", "api.alldebrid.com", "/v4.1/user/hosts"): ad_ok({"hosts": {
             "rapidgator": {"name": "rapidgator", "type": "premium", "domains": ["rapidgator.net", "rg.to"],
                            "status": True},
-            "kaputt": {"name": "kaputt", "type": "premium", "domains": ["kaputt.example"], "status": False}}}),
+            "broken": {"name": "broken", "type": "premium", "domains": ["broken.example"], "status": False}}}),
         ("POST", "api.alldebrid.com", "/v4/link/unlock"): unlock,
         ("POST", "api.alldebrid.com", "/v4/link/delayed"): lambda r: ad_ok(next(delayed_states)),
     })
@@ -130,11 +130,11 @@ def test_alldebrid_hosts_unlock_and_delayed():
 
     stream = "https://video.example/abc"
     with pytest.raises(PreparingError):
-        run(plugin.resolve(client, stream, acc))  # verzögert erzeugt
+        run(plugin.resolve(client, stream, acc))  # created lazily
     with pytest.raises(PreparingError, match="20 s left"):
-        run(plugin.resolve(client, stream, acc))  # noch in Arbeit
+        run(plugin.resolve(client, stream, acc))  # still in progress
     assert run(plugin.resolve(client, stream, acc)).url == "https://x.debrid.it/dl/def/video.mkv"
-    assert unlock_calls.count(stream) == 1  # nicht erneut entsperrt
+    assert unlock_calls.count(stream) == 1  # not unlocked again
 
 
 @pytest.mark.parametrize("code,exc", [("AUTH_BAD_APIKEY", AccountError), ("LINK_DOWN", FileOfflineError),
@@ -163,7 +163,7 @@ def test_premiumize_hosts_account_and_directdl():
         assert request.headers["authorization"] == "Bearer PM"
         assert form(request) == {"src": RG}
         return httpx.Response(200, json={"status": "success", "content": [
-            {"path": "Ordner/backup.rar", "size": 4242, "link": "https://dl.premiumize.me/x/backup.rar"}]})
+            {"path": "folder/backup.rar", "size": 4242, "link": "https://dl.premiumize.me/x/backup.rar"}]})
 
     client, _ = mock({
         ("GET", "www.premiumize.me", "/api/services/list"): httpx.Response(200, json={

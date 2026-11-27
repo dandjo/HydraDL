@@ -2,16 +2,16 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshot-dark.png">
-  <img src="docs/screenshot-light.png" alt="HydraDL: Downloads-Ansicht mit laufendem Download, Multi-Hostern, Fehlermeldung und automatischem Entpacken">
+  <img src="docs/screenshot-light.png" alt="HydraDL: downloads view with a running download, multi-hosters, an error message and automatic extraction">
 </picture>
 
-Download-Manager für KDE Plasma und GNOME (Python, PySide6, Kirigami): DLC-Container importieren,
-Links prüfen, mit Premium-Konten herunterladen und Multipart-Archive automatisch entpacken.
+Download manager for KDE Plasma and GNOME (Python, PySide6, Kirigami): import DLC containers, check links,
+download with premium accounts and extract multipart archives automatically.
 
-HydraDL ist für Dateien gedacht, die du herunterladen darfst. Für Konten bei Hostern und Multi-Hostern
-gelten deren Nutzungsbedingungen; HydraDL löst keine Captchas und umgeht keine Schutzmaßnahmen.
+HydraDL is meant for files you are allowed to download. Accounts with hosters and multi-hosters are subject to
+their terms of use; HydraDL does not solve captchas and does not bypass protection measures.
 
-## Installation (Ubuntu 26.04, KDE Plasma oder GNOME)
+## Installation (Ubuntu 26.04, KDE Plasma or GNOME)
 
 ```sh
 sudo apt install python3-pyside6.qtquick python3-pyside6.qtquickcontrols2 python3-pyside6.qtwidgets \
@@ -19,140 +19,136 @@ sudo apt install python3-pyside6.qtquick python3-pyside6.qtquickcontrols2 python
     python3-httpx python3-keyring python3-jeepney python3-cryptography 7zip \
     qml6-module-org-kde-kirigami qml6-module-org-kde-desktop qml6-module-qtquick-dialogs \
     kf6-breeze-icon-theme qt6-wayland
-./install.sh          # Starter im Anwendungsmenü + .dlc-Zuordnung (nur im Benutzerprofil)
+./install.sh          # launcher in the application menu + .dlc association (user profile only)
 ```
 
-Unter KDE Plasma sind die KDE/Qt-Pakete der letzten zwei Zeilen meist schon da. Unter GNOME ziehen sie
-einige KDE-Bibliotheken nach, aber kein Plasma. `install.sh` prüft die Pakete und nennt fehlende.
+On KDE Plasma the KDE/Qt packages of the last two lines are usually installed already. On GNOME they pull in
+a few KDE libraries, but no Plasma. `install.sh` checks the packages and names missing ones.
 
-PySide6 muss aus den Ubuntu-Paketen kommen (passend zum System-Qt), sonst lädt Kirigami nicht.
-Ohne Installation: `python3 -P -m hydradl [datei.dlc …]` im Projektordner.
+PySide6 must come from the Ubuntu packages (matching the system Qt), otherwise Kirigami does not load.
+Without installing: `python3 -P -m hydradl [file.dlc …]` in the project folder.
 
-## Bedienung
+## Usage
 
-1. **Konto anlegen:** *Accounts → Add account* (deutsch: *Konten → Konto hinzufügen*), Dienst wählen.
-   Bei DDownload öffnet sich danach das Login im Browserfenster; einmal anmelden (der Login ist durch
-   ein Cloudflare-Captcha geschützt), HydraDL übernimmt die Sitzung und speichert sie im Schlüsselbund
-   (KWallet bzw. GNOME-Schlüsselbund).
-2. **DLC öffnen** (Strg+O, Doppelklick im Dateimanager oder ins Fenster ziehen). Die Links landen im
-   **Linksammler** und werden geprüft. Vorher einmal unter *Settings → DLC decryption service*
-   (deutsch: *Einstellungen → DLC-Entschlüsselungsdienst*) die Adresse eines solchen Dienstes eintragen.
-   Bequemer mit *Settings → Import new DLC files from a folder automatically* (deutsch: *Neue DLC-Dateien
-   automatisch aus einem Ordner importieren*): Dann übernimmt HydraDL jede `.dlc`-Datei, die im gewählten
-   Ordner (vorgegeben: Downloadordner des Browsers) landet, während es läuft, genau einmal. Ältere
-   Dateien bleiben außen vor, keine Datei wird verschoben oder gelöscht.
-3. **Alle starten.** Fertige Archive (`.zip`+`.z01…`, `.zip.001`, `.7z.001`, `.partN.rar`, `.rar`+`.r00…`)
-   werden automatisch mit 7z entpackt; Passwörter kommen aus dem Container, dem Paket
-   (Rechtsklick → Paket bearbeiten) und der globalen Passwortliste in den Einstellungen.
+1. **Add an account:** *Accounts → Add Account…*, choose the service. For DDownload a browser window then
+   opens for the login; sign in once (the login is protected by a Cloudflare captcha), and HydraDL takes over
+   the session and stores it in the keyring (KWallet or GNOME Keyring).
+2. **Open a DLC** (Ctrl+O, double-click in the file manager or drop it onto the window). The links go to the
+   **Link Collector** and are checked. Beforehand, enter the address of a DLC decryption service once under
+   *Settings → DLC decryption service*.
+   More convenient with *Settings → Import new DLC files from a folder automatically*: HydraDL then imports
+   every `.dlc` file that lands in the chosen folder (default: the browser's download folder) while it is
+   running, exactly once. Older files are left alone; no file is moved or deleted.
+3. **Start all.** Finished archives (`.zip`+`.z01…`, `.zip.001`, `.7z.001`, `.partN.rar`, `.rar`+`.r00…`) are
+   extracted automatically with 7z; passwords come from the container, the package (right-click → Edit
+   Package) and the global password list in the settings.
 
-Spaltenbreiten: Trennlinie im Spaltenkopf ziehen; die Breiten werden gemerkt
-(`~/.config/hydradl/ui.json`), Menü ⋮ → *Reset column widths* stellt den Standard wieder her.
+Column widths: drag the separator in the column header; the widths are remembered
+(`~/.config/hydradl/ui.json`), menu ⋮ → *Reset column widths* restores the defaults.
 
-### Hoster und Multi-Hoster
+### Hosters and multi-hosters
 
-Nur Premium bzw. API, keine Captchas und keine Free-Downloads.
+Premium or API only, no captchas and no free downloads.
 
-| Dienst | Art | Kontofelder |
+| Service | Type | Account fields |
 |---|---|---|
-| DDownload | Hoster | Benutzername (nur Anzeige), optional API-Key; Anmeldung im Browserfenster |
-| Rapidgator | Hoster | E-Mail, Passwort, ggf. 2FA-Code (nur beim ersten Anmelden) |
-| 1fichier | Hoster | API-Key (1fichier.com → Mein Konto → Parameter → API-Key) |
-| Nitroflare | Hoster | E-Mail, Premium-Key (Mitgliederbereich) |
-| Real-Debrid | Multi-Hoster | API-Token (real-debrid.com/apitoken) |
-| AllDebrid | Multi-Hoster | API-Key (alldebrid.com/apikeys) |
-| Premiumize | Multi-Hoster | API-Key (premiumize.me → Account) |
-| HTTP | direkt | – |
+| DDownload | hoster | user name (display only), optional API key; sign-in in a browser window |
+| Rapidgator | hoster | email, password, 2FA code if needed (first sign-in only) |
+| 1fichier | hoster | API key (1fichier.com → My account → Parameters → API key) |
+| Nitroflare | hoster | email, premium key (members area) |
+| Real-Debrid | multi-hoster | API token (real-debrid.com/apitoken) |
+| AllDebrid | multi-hoster | API key (alldebrid.com/apikeys) |
+| Premiumize | multi-hoster | API key (premiumize.me → Account) |
+| HTTP | direct | – |
 
-Wegewahl je Link: eigenes Premium-Konto beim Hoster zuerst, sonst ein Multi-Hoster, der den Hoster
-unterstützt (Liste wird je Konto abgefragt und zwischengespeichert), sonst ein Free-Konto. Fällt ein
-Multi-Hoster für einen Hoster aus, versucht HydraDL den nächsten. Die Hoster-Spalte zeigt dann z. B.
-„rapidgator.net via Real-Debrid“.
+Route per link: your own premium account with the hoster first, otherwise a multi-hoster that supports the
+hoster (the list is fetched per account and cached), otherwise a free account. If a multi-hoster fails for a
+hoster, HydraDL tries the next one. The hoster column then shows e.g. "rapidgator.net via Real-Debrid".
 
-### Sprache
+### Language
 
-Einstellungen → *Language*: *Automatic* nimmt die Systemsprache, falls angeboten, sonst Englisch.
-Angeboten: English, Čeština, Deutsch, Español, Français, Hrvatski, Italiano, Magyar, Nederlands,
-Polski, Português (Portugal), Slovenčina, Slovenščina. Der Wechsel wirkt sofort, auch für die Texte von
-Qt und Kirigami (Dialogknöpfe, Seitenleiste); Zahlen- und Datumsformate folgen bei passender Sprache den
-Systemeinstellungen. Neue Sprache: Kürzel in `LANGUAGES` in `hydradl/i18n.py` eintragen, dann
-`update`, `export`, übersetzen, `fill`, `release` (siehe unten).
+Settings → *Language*: *Automatic* uses the system language if available, otherwise English.
+Available: English, Čeština, Deutsch, Español, Français, Hrvatski, Italiano, Magyar, Nederlands, Polski,
+Português (Portugal), Slovenčina, Slovenščina. Switching takes effect immediately, including the texts of Qt
+and Kirigami (dialog buttons, sidebar); number and date formats follow the system settings for a matching
+language. New language: add its code to `LANGUAGES` in `hydradl/i18n.py`, then `update`, `export`,
+translate, `fill`, `release` (see below).
 
 ### GNOME
 
-HydraDL bleibt eine Qt/Kirigami-Anwendung und sieht auch unter GNOME nach KDE aus, fügt sich aber ein:
+HydraDL stays a Qt/Kirigami application and looks like KDE on GNOME too, but fits in:
 
-- **Hell/Dunkel:** Außerhalb von Plasma folgt HydraDL der Einstellung des Desktops (auch beim Umschalten
-  im laufenden Betrieb) mit eigenen Farbschemata im Adwaita-Stil (`hydradl/ui/colors/`) und Breeze-Symbolen.
-  Die Einstellung kommt vom XDG-Portal (Qts GTK3-Thema meldet unter GNOME immer hell). Unter Plasma gilt
-  wie bisher das Plasma-Farbschema.
-- **Tastenkürzel** (Alt+Buchstabe) sind wie in GTK nur bei gedrückter Alt-Taste unterstrichen.
-- **Fensterrahmen:** Mit `qt6-wayland` zeichnet Qt unter GNOME von selbst einen Rahmen im Adwaita-Stil.
-- **Benachrichtigungen** gehen direkt an den Desktop (`org.freedesktop.Notifications`), also auch ohne
-  Tray. Ein Klick darauf holt das Fenster nach vorn.
-- **Tray:** Reines GNOME hat keinen. Dann ist *Im Tray weiterlaufen* ausgegraut, und das Schließen des
-  Fensters beendet HydraDL. Ubuntu bringt die Erweiterung AppIndicators mit (Paket
-  `gnome-shell-ubuntu-extensions`); damit gibt es das Tray-Symbol wie unter Plasma. Wer die Erweiterung
-  erst nach dem Start von HydraDL einschaltet, sieht das Symbol nach einem Neustart von HydraDL (Qt prüft
-  nur einmal, ob es einen Tray gibt).
-- **Zugangsdaten** liegen im GNOME-Schlüsselbund (über python-keyring).
+- **Light/dark:** Outside Plasma, HydraDL follows the desktop setting (also when it changes while running)
+  with its own Adwaita-style color schemes (`hydradl/ui/colors/`) and Breeze icons. The setting comes from
+  the XDG portal (Qt's GTK3 theme always reports light on GNOME). On Plasma, the Plasma color scheme applies
+  as before.
+- **Keyboard shortcuts** (Alt+letter) are underlined only while Alt is held, as in GTK.
+- **Window frame:** With `qt6-wayland`, Qt draws an Adwaita-style frame on GNOME by itself.
+- **Notifications** go straight to the desktop (`org.freedesktop.Notifications`), so they work without a
+  tray. Clicking one brings the window to the front.
+- **Tray:** Plain GNOME has none. Then *Keep running in the system tray* is greyed out, and closing the
+  window quits HydraDL. Ubuntu ships the AppIndicators extension (package `gnome-shell-ubuntu-extensions`);
+  with it the tray icon works as on Plasma. If you enable the extension after HydraDL has started, the icon
+  appears after restarting HydraDL (Qt checks only once whether a tray exists).
+- **Credentials** are stored in GNOME Keyring (via python-keyring).
 
-## Aufbau
+## Structure
 
-| Pfad | Inhalt |
+| Path | Contents |
 |---|---|
-| `hydradl/core/engine.py` | Engine im eigenen Thread (asyncio): Warteschlange, Linkprüfung, Wegewahl, Downloads, Wiederholungen, Entpacken |
-| `hydradl/core/http.py` | HTTP-Transfer mit Resume, Ratenbegrenzung, sicheren Dateinamen |
-| `hydradl/core/dlc.py` | DLC-Entschlüsselung (externer Dienst, AES-128-CBC) |
-| `hydradl/core/watch.py` | Beobachteter Ordner: neue `.dlc`-Dateien automatisch importieren |
-| `hydradl/core/extract.py` | Multipart-Erkennung und 7z-Aufruf mit Passwortsuche und Fortschritt |
-| `hydradl/hosters/` | Hoster-Plugins (`ddownload.py`, `rapidgator.py`, `onefichier.py`, `nitroflare.py`, `direct.py`) und Multi-Hoster (`realdebrid.py`, `alldebrid.py`, `premiumize.py`) |
-| `hydradl/i18n.py` | Übersetzung: `_()` / `N_()`, Sprachwahl, Qt-Übersetzer |
-| `hydradl/translations/` | `hydradl_<sprache>.ts` (Quelle, Qt Linguist) und `.qm` (geladen) |
-| `hydradl/ui/` | Qt-Modelle, Brücke zu QML, Login-Fenster, QML-Oberfläche |
-| `hydradl/ui/desktop.py`, `colors/` | Farben und Symbole außerhalb von Plasma (folgt Hell/Dunkel des Desktops) |
-| `hydradl/ui/notify.py` | Desktop-Benachrichtigungen über D-Bus (jeepney), ohne Tray |
-| `hydradl/ui/icons/` | Logo: `hydradl.svg` (ab 48 px), `hydradl-small.svg` (vereinfacht für 16–32 px) |
+| `hydradl/core/engine.py` | engine in its own thread (asyncio): queue, link check, route choice, downloads, retries, extraction |
+| `hydradl/core/http.py` | HTTP transfer with resume, rate limiting, safe file names |
+| `hydradl/core/dlc.py` | DLC decryption (external service, AES-128-CBC) |
+| `hydradl/core/watch.py` | watched folder: import new `.dlc` files automatically |
+| `hydradl/core/extract.py` | multipart detection and 7z calls with password search and progress |
+| `hydradl/hosters/` | hoster plugins (`ddownload.py`, `rapidgator.py`, `onefichier.py`, `nitroflare.py`, `direct.py`) and multi-hosters (`realdebrid.py`, `alldebrid.py`, `premiumize.py`) |
+| `hydradl/i18n.py` | translation: `_()` / `N_()`, language choice, Qt translators |
+| `hydradl/translations/` | `hydradl_<language>.ts` (source, Qt Linguist) and `.qm` (loaded) |
+| `hydradl/ui/` | Qt models, bridge to QML, login window, QML user interface |
+| `hydradl/ui/desktop.py`, `colors/` | colors and icons outside Plasma (follows the desktop's light/dark setting) |
+| `hydradl/ui/notify.py` | desktop notifications over D-Bus (jeepney), without a tray |
+| `hydradl/ui/icons/` | logo: `hydradl.svg` (48 px and up), `hydradl-small.svg` (simplified for 16–32 px) |
 
-Daten: `~/.config/hydradl/` (Einstellungen, Konten ohne Geheimnisse), `~/.local/share/hydradl/queue.json`
-(Warteschlange), `~/.local/state/hydradl/hydradl.log` (Log).
+Data: `~/.config/hydradl/` (settings, accounts without secrets), `~/.local/share/hydradl/queue.json` (queue),
+`~/.local/state/hydradl/hydradl.log` (log).
 
-## Übersetzungen pflegen
+## Maintaining translations
 
-Quelltexte sind Englisch: in QML `qsTr("…")`, in Python `_("… {name}").format(name=…)` (kein f-String
-in `_()`), Klassenattribute mit `N_("…")`. Werkzeuge aus `qt6-l10n-tools`:
+Source texts are English: in QML `qsTr("…")`, in Python `_("… {name}").format(name=…)` (no f-string inside
+`_()`), class attributes with `N_("…")`. Tools from `qt6-l10n-tools`:
 
 ```sh
-python3 tools/translations.py update            # neue/geänderte Texte in alle .ts übernehmen
-python3 tools/translations.py export de de.json  # offene Texte als JSON zum Übersetzen
-python3 tools/translations.py fill de de.json    # Übersetzungen eintragen (oder Qt Linguist nutzen)
-python3 tools/translations.py release           # .qm erzeugen
-python3 tools/translations.py status            # Stand je Sprache
+python3 tools/translations.py update            # take new/changed texts into all .ts files
+python3 tools/translations.py export de de.json  # open texts as JSON for translating
+python3 tools/translations.py fill de de.json    # enter translations (or use Qt Linguist)
+python3 tools/translations.py release           # build .qm files
+python3 tools/translations.py status            # progress per language
 ```
 
-`tests/test_i18n.py` prüft, dass jeder Katalog vollständig ist und die Platzhalter (`{name}`, `%1`)
-zum englischen Text passen.
+`tests/test_i18n.py` checks that every catalog is complete and that the placeholders (`{name}`, `%1`) match
+the English text.
 
 ## Tests
 
 ```sh
 QT_QPA_PLATFORM=offscreen python3 -m pytest -q
-QT_QPA_PLATFORM=offscreen python3 tests/ui_screenshot.py /tmp/shots de   # Screenshots mit Beispieldaten
-python3 tools/readme_screenshots.py   # Bilder oben in der README neu erzeugen (docs/, braucht python3-pil)
+QT_QPA_PLATFORM=offscreen python3 tests/ui_screenshot.py /tmp/shots de   # screenshots with demo data
+python3 tools/readme_screenshots.py   # regenerate the images at the top of this README (docs/, needs python3-pil)
 ```
 
-## Grenzen
+## Limitations
 
-- Keine Captcha-Unterstützung, daher keine Free-Downloads bei Hostern.
-- DLC-Import braucht Internet und einen DLC-Entschlüsselungsdienst, dessen Adresse in den Einstellungen steht;
-  HydraDL bringt keine Adresse mit. Ohne Eintrag lassen sich DLC-Dateien nicht importieren.
-- Die Hoster- und Multi-Hoster-Plugins sind gegen nachgebaute API-Antworten getestet; echte Konten
-  bestätigen erst den Ablauf im Betrieb (DDownload ist mit echtem Konto bestätigt).
-- Übersetzungen außer Deutsch stammen ohne Prüfung durch Muttersprachler.
-- Qt vor 6.12 sendet Fenstersymbole unter Wayland mit falsch behandeltem Alpha (QTBUG-152458): Kanten
-  wirken im Dock hell. HydraDL gleicht das beim Fenstersymbol aus (`window_icon()` in
-  `hydradl/ui/app.py`); mit Qt 6.12 entfällt der Ausgleich von selbst.
+- No captcha support, hence no free downloads from hosters.
+- DLC import needs internet access and a DLC decryption service whose address is set in the settings;
+  HydraDL does not ship an address. Without it, DLC files cannot be imported.
+- The hoster and multi-hoster plugins are tested against recreated API responses; only real accounts confirm
+  the flow in practice (DDownload is confirmed with a real account).
+- Translations other than German have not been reviewed by native speakers.
+- Qt before 6.12 sends window icons on Wayland with mishandled alpha (QTBUG-152458): edges look light in the
+  dock. HydraDL compensates for this in the window icon (`window_icon()` in `hydradl/ui/app.py`); with
+  Qt 6.12 the compensation is skipped automatically.
 
-## Lizenz
+## License
 
-HydraDL ist freie Software unter der GNU General Public License, Version 3 oder (nach Wahl) jeder
-späteren Version (GPL-3.0-or-later). Das gilt auch für Logo und Übersetzungen. Wortlaut: [LICENSE](LICENSE).
+HydraDL is free software under the GNU General Public License, version 3 or (at your option) any later
+version (GPL-3.0-or-later). This also covers the logo and the translations. Full text: [LICENSE](LICENSE).

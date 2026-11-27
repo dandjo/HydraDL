@@ -1,4 +1,4 @@
-"""Engine: Wegewahl zwischen eigenem Konto und Multi-Hostern (mit nachgebauten Multi-Hostern)."""
+"""Engine: routing between the user's own account and multi-hosters (with mocked multi-hosters)."""
 
 import time
 
@@ -46,7 +46,7 @@ class FakeDebrid2(FakeDebrid):
 
 @pytest.fixture
 def install(monkeypatch):
-    """Nachgebaute Multi-Hoster vor DirectHTTP ins Plugin-Verzeichnis setzen."""
+    """Put recreated multi-hosters into the plugin registry ahead of DirectHTTP."""
     hosters.plugins()
     base = list(hosters._PLUGIN_CLASSES)
 
@@ -72,14 +72,14 @@ def test_route_prefers_own_premium_account(tmp_path, install):
     fake.set_hosts(multi, ["www.Rapidgator.net"])
     route = eng._route(link)
     assert isinstance(route, _Route) and route.plugin is fake and route.via == "FakeDebrid"
-    assert route.url == RG  # kanonische Form an den Multi-Hoster
+    assert route.url == RG  # canonical form to the multi-hoster
 
     own = store.add("rapidgator.net", {"username": "ich@example.org"}, {"password": "p"})
-    assert eng._route(link).plugin.name == "rapidgator.net"  # ungeprüftes eigenes Konto zuerst
+    assert eng._route(link).plugin.name == "rapidgator.net"  # unchecked own account first
     own.valid, own.premium = True, False
-    assert eng._route(link).plugin is fake  # Free-Konto: lieber über den Multi-Hoster
+    assert eng._route(link).plugin is fake  # free account: prefer the multi-hoster
     eng._host_blocks[(fake.name, "rapidgator.net")] = time.time() + 60
-    assert eng._route(link).plugin.name == "rapidgator.net"  # Multi-Hoster gesperrt: Free-Konto versuchen
+    assert eng._route(link).plugin.name == "rapidgator.net"  # multi-hoster blocked: try the free account
     own.enabled = False
     assert "no multi-hoster" in eng._route(link)
 
@@ -91,19 +91,19 @@ def test_unknown_hoster_is_loaded_via_multi_hoster(make_engine, file_server, ran
     eng, _ = make_engine()
     eng.add_account(fake.name, {}, {"api_key": "k"}).result(5)
     eng.add_links("https://fakehoster.example/f/abc/backup.rar", "P").result(5)
-    wait_for(lambda: links(eng)[0].state == LinkState.UNKNOWN, message="nicht über den Multi-Hoster geprüft")
+    wait_for(lambda: links(eng)[0].state == LinkState.UNKNOWN, message="not checked via the multi-hoster")
     assert "FakeDebrid" in links(eng)[0].message
     assert links(eng)[0].hoster == "fakehoster.example"
 
     eng.confirm_packages([eng.packages[0].id], start=True).result(5)
-    wait_for(lambda: links(eng)[0].state == LinkState.FINISHED, message="Download über Multi-Hoster fehlt")
+    wait_for(lambda: links(eng)[0].state == LinkState.FINISHED, message="Download via multi-hoster missing")
     assert links(eng)[0].via == "FakeDebrid"
     assert fake.calls == ["https://fakehoster.example/f/abc/backup.rar"]
     assert (tmp_path / "dl" / "P" / "backup.rar").read_bytes() == data
 
 
 def test_unavailable_hoster_falls_back_to_next_multi_hoster(make_engine, file_server, random_bytes, install):
-    first = FakeDebrid(errors=[HostUnavailableError("Hoster in Wartung", 900)])
+    first = FakeDebrid(errors=[HostUnavailableError("Hoster under maintenance", 900)])
     second = FakeDebrid2(file_server.add("teil.rar", random_bytes(20_000)))
     install(first, second)
     eng, _ = make_engine()
@@ -112,7 +112,7 @@ def test_unavailable_hoster_falls_back_to_next_multi_hoster(make_engine, file_se
     eng.add_links("https://fakehoster.example/f/teil.rar", "P").result(5)
     wait_for(lambda: links(eng)[0].state == LinkState.UNKNOWN)
     eng.confirm_packages([eng.packages[0].id], start=True).result(5)
-    wait_for(lambda: links(eng)[0].state == LinkState.FINISHED, timeout=15, message="kein Wechsel zum 2. Dienst")
+    wait_for(lambda: links(eng)[0].state == LinkState.FINISHED, timeout=15, message="no switch to the 2nd service")
     assert links(eng)[0].via == "FakeDebrid 2"
     assert len(first.calls) == 1 and len(second.calls) == 1
     assert eng._host_blocks[(first.name, "fakehoster.example")] > time.time()

@@ -1,4 +1,4 @@
-"""Einen Ordner auf neue DLC-Dateien beobachten, z. B. den Download-Ordner des Browsers."""
+"""Watch a folder for new DLC files, e.g. the browser's download folder."""
 
 from __future__ import annotations
 
@@ -7,21 +7,21 @@ from pathlib import Path
 
 SUFFIX = ".dlc"
 
-Signature = tuple[int, int]  # (Änderungszeit in ns, Größe)
+Signature = tuple[int, int]  # (modification time in ns, size)
 
 
 class FolderWatch:
-    """Meldet .dlc-Dateien genau einmal, sobald sie im Ordner fertig vorliegen.
+    """Reports .dlc files exactly once, as soon as they are complete in the folder.
 
-    * Dateien, die beim Start der Beobachtung schon da sind, gelten als bekannt und bleiben unberührt.
-    * Eine Datei gilt als fertig, wenn sie nicht leer ist und Größe und Änderungszeit über zwei
-      Abfragen gleich bleiben. Firefox legt z. B. erst eine leere Platzhalterdatei an und ersetzt sie
-      am Ende; Chromium benennt eine ``.crdownload``-Datei um.
-    * Ändert sich eine bekannte Datei oder erscheint eine gelöschte wieder, zählt sie erneut als neu.
-    * Ist der Ordner (vorübergehend) nicht lesbar, ändert sich nichts am Bekannten – sonst kämen nach
-      der Rückkehr alle vorhandenen Dateien auf einmal.
+    * Files already present when watching starts count as known and are left untouched.
+    * A file counts as complete when it is non-empty and its size and modification time stay the same
+      across two polls. Firefox, for example, first creates an empty placeholder file and replaces it
+      at the end; Chromium renames a ``.crdownload`` file.
+    * If a known file changes or a deleted one reappears, it counts as new again.
+    * If the folder is (temporarily) unreadable, nothing changes about what is known - otherwise all
+      existing files would show up at once after it returns.
 
-    Die Dateien selbst werden nur gelesen, nie verschoben oder gelöscht.
+    The files themselves are only read, never moved or deleted.
     """
 
     def __init__(self, folder: Path) -> None:
@@ -48,7 +48,7 @@ class FolderWatch:
         return found
 
     def poll(self) -> list[Path]:
-        """Neue, fertig geschriebene Dateien seit der letzten Abfrage (sortiert)."""
+        """New, completely written files since the last poll (sorted)."""
         current = self._scan()
         if current is None:
             return []
@@ -64,5 +64,5 @@ class FolderWatch:
                 pending[name] = sig
         self._pending = pending
         for name in [n for n in self._seen if n not in current]:
-            del self._seen[name]  # gelöscht: eine neue Datei gleichen Namens zählt wieder
+            del self._seen[name]  # deleted: a new file of the same name counts again
         return sorted(ready)

@@ -1,4 +1,4 @@
-"""Fenstersymbol: Ausgleich für QTBUG-152458 (Wayland-Fenstersymbole mit falsch behandeltem Alpha)."""
+"""Window icon: workaround for QTBUG-152458 (Wayland window icons with mishandled alpha)."""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ from PySide6.QtGui import QColor, QGuiApplication, QImage, QPainter  # noqa: E40
 
 from hydradl.ui.app import app_icon, needs_icon_alpha_workaround  # noqa: E402
 
-PANEL = QColor("#2d617e")  # hervorgehobener Eintrag im Plasma-Dock (Breeze Dark)
+PANEL = QColor("#2d617e")  # highlighted entry in the Plasma dock (Breeze Dark)
 
 
 @pytest.fixture(scope="module")
@@ -22,7 +22,7 @@ def gui_app():
     if app is None:
         app = QGuiApplication([])
     if not isinstance(app, QGuiApplication):
-        pytest.skip("Es läuft schon eine QCoreApplication ohne GUI")
+        pytest.skip("A QCoreApplication without GUI is already running")
     return app
 
 
@@ -35,7 +35,7 @@ def test_workaround_only_for_wayland_before_qt_6_12():
 
 
 def _correct(size: int) -> QImage:
-    """Symbol richtig über den Hintergrund geblendet."""
+    """Icon correctly blended over the background."""
     canvas = QImage(size, size, QImage.Format.Format_ARGB32)
     canvas.fill(PANEL)
     painter = QPainter(canvas)
@@ -45,7 +45,7 @@ def _correct(size: int) -> QImage:
 
 
 def _via_buggy_qt(icon, size: int) -> QImage:
-    """Wie Qt 6.10 sendet und KWin anzeigt: in ARGB32 zeichnen, Bytes als vormultipliziert lesen."""
+    """As Qt 6.10 sends and KWin displays it: draw in ARGB32, read the bytes as premultiplied."""
     buffer = QImage(size, size, QImage.Format.Format_ARGB32)
     buffer.fill(0)
     painter = QPainter(buffer)
@@ -72,7 +72,7 @@ def _max_diff(a: QImage, b: QImage) -> int:
 @pytest.mark.parametrize("size", [16, 22, 32, 48, 64, 128])
 def test_compensated_icon_shows_correct_edges(gui_app, size):
     correct = _correct(size)
-    # ohne Ausgleich: Kanten um rund 100 Stufen zu hell
+    # without compensation: edges about 100 steps too light
     assert _max_diff(_via_buggy_qt(app_icon(), size), correct) > 60
-    # mit Ausgleich: nur Rundung an fast durchsichtigen Pixeln (gemessen höchstens 7 von 255)
+    # with the workaround: only rounding on nearly transparent pixels (measured at most 7 of 255)
     assert _max_diff(_via_buggy_qt(app_icon(compensate_alpha=True), size), correct) <= 8

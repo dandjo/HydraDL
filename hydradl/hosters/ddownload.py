@@ -1,12 +1,12 @@
-"""DDownload (ddownload.com, früher ddl.to) – nur Premium, ohne Captchas.
+"""DDownload (ddownload.com, formerly ddl.to) – premium only, no captchas.
 
-* Linkprüfung und Kontostatus über die offizielle API (api-v2.ddownload.com), wenn
-  ein persönlicher API-Key hinterlegt ist; sonst über die Dateiseiten.
-* Downloads über die Website-Sitzung (Cookie ``xfss``). Der Login ist durch ein
-  Cloudflare-Turnstile-Captcha geschützt, deshalb meldet sich der Nutzer einmal im
-  Login-Fenster von HydraDL an; die Cookies werden im Schlüsselbund gespeichert.
-* Eine Direktlink-Funktion der API gibt es nicht (DDownload bietet sie bewusst nicht an).
-* Premium: 1 Verbindung je Datei, bis zu 10 Downloads, Resume ok.
+* Link check and account status via the official API (api-v2.ddownload.com) if a
+  personal API key is stored; otherwise via the file pages.
+* Downloads via the website session (cookie ``xfss``). The login is protected by a
+  Cloudflare Turnstile captcha, so the user signs in once in HydraDL's login
+  window; the cookies are stored in the keyring.
+* The API has no direct-link function (DDownload deliberately does not offer one).
+* Premium: 1 connection per file, up to 10 downloads, resume ok.
 """
 
 from __future__ import annotations
@@ -106,14 +106,14 @@ class DDownload(HosterPlugin):
     max_parallel = 10
     check_batch_size = 50
 
-    # Browser-Login (Turnstile-Captcha löst der Nutzer selbst im Login-Fenster)
+    # Browser login (the user solves the Turnstile captcha in the login window)
     login_url: ClassVar[str] = SITE + "/login"
     login_domain: ClassVar[str] = "ddownload.com"
     login_cookie: ClassVar[str] = "xfss"
 
     def __init__(self, transport: httpx.AsyncBaseTransport | None = None) -> None:
         self._sessions: dict[str, tuple[str, httpx.AsyncClient]] = {}
-        self._transport = transport  # nur für Tests
+        self._transport = transport  # for tests only
 
     # ------------------------------------------------------------------
     def normalize_url(self, url: str) -> str:
@@ -125,7 +125,7 @@ class DDownload(HosterPlugin):
             await client.aclose()
         self._sessions.clear()
 
-    # -- Sitzung ---------------------------------------------------------
+    # -- Session ---------------------------------------------------------
     @staticmethod
     def _cookies(account: "Account") -> dict[str, str]:
         try:
@@ -157,7 +157,7 @@ class DDownload(HosterPlugin):
         return client
 
     def _remember_cookies(self, account: "Account", client: httpx.AsyncClient) -> None:
-        """Vom Server erneuerte Sitzungs-Cookies ins Konto übernehmen."""
+        """Adopt session cookies renewed by the server into the account."""
         current = self._cookies(account)
         updated = dict(current)
         for cookie in client.cookies.jar:
@@ -193,7 +193,7 @@ class DDownload(HosterPlugin):
             raise TemporaryError(_("DDownload API: {message}").format(message=msg or status), 120)
         return data
 
-    # -- Linkprüfung -------------------------------------------------------
+    # -- Link check --------------------------------------------------------
     async def check_links(self, client: httpx.AsyncClient, urls: Sequence[str],
                           account: "Account | None") -> list[LinkInfo]:
         key = account.get("api_key") if account else ""
@@ -257,7 +257,7 @@ class DDownload(HosterPlugin):
         return LinkInfo(url, Availability.ONLINE if name else Availability.UNKNOWN, name=name, size=size,
                         message="" if name else _("File name not found"))
 
-    # -- Konto -------------------------------------------------------------
+    # -- Account -------------------------------------------------------------
     async def account_info(self, client: httpx.AsyncClient, account: "Account") -> AccountInfo:
         info = AccountInfo(valid=True)
         notes: list[str] = []
@@ -276,7 +276,7 @@ class DDownload(HosterPlugin):
 
         session = self._session(account)
         resp = await self._get(session, SITE + "/?op=my_account")
-        for _attempt in range(3):  # Weiterleitungen innerhalb der Website folgen
+        for _attempt in range(3):  # follow redirects within the website
             if not resp.is_redirect:
                 break
             resp = await self._get(session, urljoin(str(resp.url), resp.headers.get("location", "/")))
@@ -296,11 +296,11 @@ class DDownload(HosterPlugin):
                 info.expires = self._parse_expire(until.group(1))
             info.premium = bool(_ULTIMATE.search(html)) or bool(info.expires and info.expires > time.time())
             if not info.premium and not until:
-                info.premium = True  # Status nicht erkennbar; der Download zeigt es
+                info.premium = True  # status not detectable; the download will show it
                 notes.append(_("Premium status not detectable – add an API key for details"))
         traffic = _TRAFFIC.search(html)
         if traffic:
-            # wie pyLoad: Wert/1000 GiB, damit es zur Anzeige im DDownload-Dashboard passt
+            # like pyLoad: value/1000 GiB, to match the display in the DDownload dashboard
             info.traffic_left = max(0, int(int(traffic.group(1)) / 1000 * 1024 ** 3))
         if not info.premium:
             notes.append(_("No active premium"))
@@ -393,7 +393,7 @@ class DDownload(HosterPlugin):
             if data.get("op") != "download2":
                 continue
             if _CAPTCHA.search(form) or ("method_free" in data and "method_premium" not in data):
-                # Free-Formular mit Captcha/Wartezeit: das Konto ist nicht (mehr) Premium
+                # free form with captcha/wait time: the account is no longer premium
                 raise AccountError(_("Account has no active premium (free downloads with captcha are not supported)"))
             data.pop("method_free", None)
             data.setdefault("method_premium", "1")

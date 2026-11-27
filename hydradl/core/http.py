@@ -1,4 +1,4 @@
-"""HTTP-Transfer: lädt einen DirectDownload in eine .part-Datei (mit Resume)."""
+"""HTTP transfer: downloads a DirectDownload into a .part file (with resume)."""
 
 from __future__ import annotations
 
@@ -21,25 +21,25 @@ PART_SUFFIX = ".part"
 
 
 def make_client(**kwargs) -> httpx.AsyncClient:
-    """Gemeinsamer Client für Plugins und Downloads."""
+    """Shared client for plugins and downloads."""
     timeout = httpx.Timeout(connect=20.0, read=60.0, write=60.0, pool=None)
     limits = httpx.Limits(max_connections=None, max_keepalive_connections=20)
     return httpx.AsyncClient(timeout=timeout, limits=limits, follow_redirects=True,
                              headers={"User-Agent": BROWSER_UA}, **kwargs)
 
 
-# --- Dateinamen ------------------------------------------------------------
+# --- File names -------------------------------------------------------------
 
 _BAD_CHARS = re.compile(r'[\x00-\x1f\x7f/\\]')
 
 
 def sanitize_filename(name: str, fallback: str = "download") -> str:
-    """Macht aus einem (untrusted) Namen einen sicheren Dateinamen ohne Pfadanteile."""
+    """Turns an (untrusted) name into a safe file name without path components."""
     name = unicodedata.normalize("NFC", name or "")
     name = _BAD_CHARS.sub("_", name).strip().strip(".").strip()
     if not name:
         name = fallback
-    # Linux: max. 255 Byte; Platz für ".part" lassen, Endung möglichst erhalten
+    # Linux: max. 255 bytes; leave room for ".part", keep the extension if possible
     limit = 255 - len(PART_SUFFIX.encode())
     if len(name.encode("utf-8")) > limit:
         stem, dot, ext = name.rpartition(".")
@@ -61,7 +61,7 @@ def filename_from_disposition(header: str | None) -> str | None:
         return None
     msg = Message()
     msg["content-disposition"] = header
-    name = msg.get_filename()  # versteht filename*=UTF-8''… (RFC 2231)
+    name = msg.get_filename()  # understands filename*=UTF-8''… (RFC 2231)
     if name:
         return name
     m = re.search(r'filename\s*=\s*"?([^";]+)"?', header, re.IGNORECASE)
@@ -69,7 +69,7 @@ def filename_from_disposition(header: str | None) -> str | None:
 
 
 def unique_path(path: Path) -> Path:
-    """name.ext → name (1).ext, falls belegt."""
+    """name.ext → name (1).ext if taken."""
     if not path.exists():
         return path
     stem, suffix = path.stem, path.suffix
@@ -80,10 +80,10 @@ def unique_path(path: Path) -> Path:
     raise HosterError(_("No free file name for {name}").format(name=path.name))
 
 
-# --- Geschwindigkeitsbegrenzung ---------------------------------------------
+# --- Speed limit ------------------------------------------------------------
 
 class RateLimiter:
-    """Gemeinsamer Token-Bucket für alle Downloads; rate=0 heißt unbegrenzt."""
+    """Shared token bucket for all downloads; rate=0 means unlimited."""
 
     def __init__(self, rate: float = 0) -> None:
         self.rate = rate
@@ -113,16 +113,16 @@ ProgressFn = Callable[[int, "int | None"], None]
 
 async def download_file(client: httpx.AsyncClient, dd: DirectDownload, folder: Path, name: str, *,
                         progress: ProgressFn, limiter: RateLimiter | None = None) -> tuple[Path, str, int]:
-    """Lädt nach ``folder/<name>.part``. Ist ``name`` leer, wird er aus der Antwort
-    bestimmt. Rückgabe: (Pfad der fertigen .part-Datei, Dateiname, Größe)."""
+    """Downloads to ``folder/<name>.part``. If ``name`` is empty, it is taken from the
+    response. Returns: (path of the finished .part file, file name, size)."""
     folder.mkdir(parents=True, exist_ok=True)
     part = folder / (name + PART_SUFFIX) if name else None
     offset = part.stat().st_size if (part and dd.resumable and part.exists()) else 0
     if part and not dd.resumable and part.exists():
         part.unlink()
 
-    for _attempt in range(2):  # zweiter Durchlauf nur nach verworfenem Resume
-        headers = {"Accept-Encoding": "identity", **dd.headers}  # Byte-Offsets müssen exakt stimmen
+    for _attempt in range(2):  # second pass only after a discarded resume
+        headers = {"Accept-Encoding": "identity", **dd.headers}  # byte offsets must be exact
         if offset > 0:
             headers["Range"] = f"bytes={offset}-"
         if dd.cookies:
@@ -132,7 +132,7 @@ async def download_file(client: httpx.AsyncClient, dd: DirectDownload, folder: P
         try:
             status = resp.status_code
             if status == 416 and part is not None:
-                # Bereich ungültig: entweder schon komplett oder die Teildatei passt nicht
+                # range invalid: either already complete or the partial file does not match
                 total = _total_from_416(resp) or dd.size
                 if total is not None and offset == total:
                     progress(offset, total)
@@ -153,7 +153,7 @@ async def download_file(client: httpx.AsyncClient, dd: DirectDownload, folder: P
             if status == 206:
                 start, total = _parse_content_range(resp.headers.get("content-range"))
                 if start != offset:
-                    raise TemporaryError("Server lieferte einen falschen Bereich", retry_after=5)
+                    raise TemporaryError(_("Server sent the wrong byte range"), retry_after=5)
             else:
                 start = 0
                 length = resp.headers.get("content-length")
@@ -180,7 +180,7 @@ async def _write_body(resp: httpx.Response, part: Path, start: int, total: int |
             fh.seek(start)
             fh.truncate()
             progress(position, total)
-            # aiter_raw ohne Chunkgröße: nichts puffern, was bei einem Abbruch verloren ginge
+            # aiter_raw without chunk size: buffer nothing that would be lost on abort
             async for chunk in resp.aiter_raw():
                 if limiter is not None:
                     await limiter.consume(len(chunk))

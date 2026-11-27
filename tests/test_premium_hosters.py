@@ -1,4 +1,4 @@
-"""Rapidgator, 1fichier und Nitroflare gegen nachgebaute API-Antworten (kein echter Netzverkehr)."""
+"""Rapidgator, 1fichier and Nitroflare against mocked API responses (no real network traffic)."""
 
 import asyncio
 import json
@@ -28,7 +28,7 @@ def mock(routes):
         key = (request.method, request.url.host, request.url.path)
         resp = routes.get(key)
         if resp is None:
-            return httpx.Response(404, json={"fehler": "nicht im Test"})
+            return httpx.Response(404, json={"error": "not in test"})
         return resp(request) if callable(resp) else resp
 
     return httpx.AsyncClient(transport=httpx.MockTransport(handler)), seen
@@ -46,14 +46,14 @@ def rg(response=None, status=200, details=None, http=200):
     return httpx.Response(http, json={"response": response, "status": status, "details": details})
 
 
-# -- Zuordnung ------------------------------------------------------------------
+# -- URL matching ---------------------------------------------------------------
 
 @pytest.mark.parametrize("url,plugin,canonical", [
     (f"https://rg.to/file/{RG_ID.upper()}/backup.rar.html", "rapidgator.net", f"https://rapidgator.net/file/{RG_ID}"),
     ("https://www.rapidgator.net/file/12345", "rapidgator.net", "https://rapidgator.net/file/12345"),
     ("https://1fichier.com/?AbCdE12345&af=99", "1fichier.com", "https://1fichier.com/?abcde12345"),
     ("https://abcde12345.desfichiers.com/", "1fichier.com", "https://1fichier.com/?abcde12345"),
-    ("https://nitro.download/view/abc123def/datei.rar", "nitroflare.com", "https://nitroflare.com/view/ABC123DEF"),
+    ("https://nitro.download/view/abc123def/file.rar", "nitroflare.com", "https://nitroflare.com/view/ABC123DEF"),
     ("https://nitroflare.com/watch/XYZ9", "nitroflare.com", "https://nitroflare.com/view/XYZ9"),
 ])
 def test_plugin_for_and_normalize(url, plugin, canonical):
@@ -66,14 +66,14 @@ def test_multi_hosters_never_match_urls():
     assert hosters.plugin_for("https://real-debrid.com/d/ABC").name == "http"
     assert [p.name for p in hosters.multi_hosters()] == ["real-debrid.com", "alldebrid.com", "premiumize.me"]
     names = [p.name for p in hosters.account_plugins()]
-    assert names.index("nitroflare.com") < names.index("real-debrid.com")  # erst Hoster, dann Multi-Hoster
+    assert names.index("nitroflare.com") < names.index("real-debrid.com")  # hosters first, then multi-hosters
 
 
 # -- Rapidgator -----------------------------------------------------------------
 
 def rg_account(token=""):
-    acc = Account(hoster="rapidgator.net", fields={"username": "ich@example.org", "code": "123456"},
-                  secrets={"password": "geheim"})
+    acc = Account(hoster="rapidgator.net", fields={"username": "me@example.org", "code": "123456"},
+                  secrets={"password": "secret"})
     if token:
         acc.secrets["token"] = token
     return acc
@@ -81,7 +81,7 @@ def rg_account(token=""):
 
 def test_rapidgator_login_check_and_download():
     def login(request):
-        assert form(request) == {"login": "ich@example.org", "password": "geheim", "code": "123456"}
+        assert form(request) == {"login": "me@example.org", "password": "secret", "code": "123456"}
         return rg({"token": "tok1", "user": {"is_premium": True}})
 
     def check(request):
@@ -111,8 +111,8 @@ def test_rapidgator_login_check_and_download():
     assert (infos[0].availability, infos[0].name, infos[0].size) == (Availability.ONLINE, "backup.rar", 1234)
     assert infos[1].availability == Availability.OFFLINE
     assert dd.url == "http://pr3.rapidgator.net//?r=download/index&session_id=S1"
-    assert acc.secrets["token"] == "tok1" and "code" not in acc.fields  # Einmal-Code verbraucht
-    assert sum(r.url.path.endswith("/login") for r in seen) == 1  # Token wird wiederverwendet
+    assert acc.secrets["token"] == "tok1" and "code" not in acc.fields  # one-time code used up
+    assert sum(r.url.path.endswith("/login") for r in seen) == 1  # token is reused
 
 
 def test_rapidgator_renews_expired_token():
@@ -122,12 +122,12 @@ def test_rapidgator_renews_expired_token():
         return rg({"user": {"is_premium": True, "premium_end_time": 1900000000,
                             "traffic": {"total": 9000, "left": 5000}}})
 
-    client, seen = mock({("POST", "rapidgator.net", "/api/v2/user/login"): rg({"token": "neu"}),
+    client, seen = mock({("POST", "rapidgator.net", "/api/v2/user/login"): rg({"token": "new"}),
                          ("POST", "rapidgator.net", "/api/v2/user/info"): info})
     acc = rg_account(token="alt")
     result = run(Rapidgator().account_info(client, acc))
     assert result.premium and result.expires == 1900000000 and result.traffic_left == 5000
-    assert acc.secrets["token"] == "neu"
+    assert acc.secrets["token"] == "new"
 
 
 @pytest.mark.parametrize("details,status,expected", [
@@ -146,7 +146,7 @@ def test_rapidgator_download_errors():
     with pytest.raises(TrafficLimitError):
         run(Rapidgator().resolve(client, f"https://rapidgator.net/file/{RG_ID}", rg_account(token="t")))
 
-    # 404 beim Download wird mit file/info gegengeprüft
+    # a 404 on download is cross-checked with file/info
     not_found = rg(None, 404, "Error: File not found", http=404)
     client, seen = mock({("POST", "rapidgator.net", "/api/v2/file/download"): not_found,
                          ("POST", "rapidgator.net", "/api/v2/file/info"): not_found})
@@ -156,13 +156,13 @@ def test_rapidgator_download_errors():
 
 
 def test_rapidgator_check_without_account_reads_page():
-    page = ("<html><title>Download file Backup.Teil1.rar</title><div>File size: <strong>1.5 GB</strong></div>"
+    page = ("<html><title>Download file Backup.Part1.rar</title><div>File size: <strong>1.5 GB</strong></div>"
             "</html>")
     client, _ = mock({("GET", "rapidgator.net", f"/file/{RG_ID}"): httpx.Response(200, text=page),
                       ("GET", "rapidgator.net", "/file/12345"): httpx.Response(404, text="")})
     infos = run(Rapidgator().check_links(client, [f"https://rapidgator.net/file/{RG_ID}",
                                                   "https://rapidgator.net/file/12345"], None))
-    assert (infos[0].availability, infos[0].name, infos[0].size) == (Availability.ONLINE, "Backup.Teil1.rar",
+    assert (infos[0].availability, infos[0].name, infos[0].size) == (Availability.ONLINE, "Backup.Part1.rar",
                                                                      int(1.5 * 1024 ** 3))
     assert infos[1].availability == Availability.OFFLINE
 
@@ -188,7 +188,7 @@ def test_onefichier_check_links():
 
     client, _ = mock({("POST", "1fichier.com", "/check_links.pl"): check})
     infos = run(OneFichier().check_links(client, ["https://1fichier.com/?abcde12345", "https://weg0012345.1fichier.com/",
-                                                  "https://1fichier.com/?priv012345", "https://1fichier.com/kaputt"],
+                                                  "https://1fichier.com/?priv012345", "https://1fichier.com/broken"],
                                          None))
     assert (infos[0].availability, infos[0].name, infos[0].size) == (Availability.ONLINE, "backup.rar", 123456)
     assert infos[1].availability == Availability.OFFLINE
@@ -199,7 +199,7 @@ def test_onefichier_check_links():
 def test_onefichier_account_and_download():
     def info(request):
         assert request.headers["authorization"] == "Bearer K3Y"
-        return httpx.Response(200, json={"email": "ich@example.org", "offer": 1,
+        return httpx.Response(200, json={"email": "me@example.org", "offer": 1,
                                          "subscription_end": "2030-01-01 00:00:00"})
 
     def token(request):
@@ -210,7 +210,7 @@ def test_onefichier_account_and_download():
                       ("POST", "api.1fichier.com", "/v1/download/get_token.cgi"): token})
     plugin, acc = OneFichier(), of_account()
     result = run(plugin.account_info(client, acc))
-    assert result.premium and result.expires == 1893452400  # 01.01.2030 00:00 Pariser Zeit
+    assert result.premium and result.expires == 1893452400  # 2030-01-01 00:00 Paris time
     dd = run(plugin.resolve(client, "https://abcde12345.1fichier.com/", acc))
     assert dd.url == "https://a-7.1fichier.com/c99"
 
@@ -231,7 +231,7 @@ def test_onefichier_errors(message, exc):
 # -- Nitroflare -----------------------------------------------------------------
 
 def nf_account():
-    return Account(hoster="nitroflare.com", fields={"username": "ich@example.org"}, secrets={"premium_key": "PK"})
+    return Account(hoster="nitroflare.com", fields={"username": "me@example.org"}, secrets={"premium_key": "PK"})
 
 
 def test_nitroflare_check_account_and_download():
@@ -242,7 +242,7 @@ def test_nitroflare_check_account_and_download():
             "DEF456": {"status": "offline", "name": "b.rar"}}}})
 
     def key_info(request):
-        assert dict(request.url.params) == {"user": "ich@example.org", "premiumKey": "PK"}
+        assert dict(request.url.params) == {"user": "me@example.org", "premiumKey": "PK"}
         return httpx.Response(200, json={"type": "success", "result": {
             "status": "active", "expiryDate": "2030-01-01 00:00:00", "trafficLeft": 1000, "trafficMax": 2000}})
 
@@ -273,4 +273,4 @@ def test_nitroflare_errors_without_captcha(code, exc):
                          httpx.Response(200, json={"type": "error", "message": "x", "code": code})})
     with pytest.raises(exc):
         run(Nitroflare().resolve(client, "https://nitroflare.com/view/ABC123", nf_account()))
-    assert not any("captcha" in str(r.url).lower() for r in seen)  # kein Captcha-Versuch
+    assert not any("captcha" in str(r.url).lower() for r in seen)  # no captcha attempt

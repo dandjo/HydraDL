@@ -1,4 +1,4 @@
-"""Programmstart: Qt-Anwendung, Einzelinstanz, Tray, QML-Oberfläche."""
+"""Application startup: Qt application, single instance, tray, QML UI."""
 
 from __future__ import annotations
 
@@ -30,19 +30,19 @@ log = logging.getLogger("hydradl")
 
 QML_DIR = Path(__file__).resolve().parent / "qml"
 ICON_DIR = Path(__file__).resolve().parent / "icons"
-ICON_LARGE = ICON_DIR / "hydradl.svg"  # ab 48 px
-ICON_SMALL = ICON_DIR / "hydradl-small.svg"  # 16–32 px, vereinfacht
+ICON_LARGE = ICON_DIR / "hydradl.svg"  # from 48 px
+ICON_SMALL = ICON_DIR / "hydradl-small.svg"  # 16–32 px, simplified
 
 
-# Qt vor 6.12 schickt Fenstersymbole unter Wayland (xdg-toplevel-icon) mit nicht vormultipliziertem Alpha,
-# der Compositor liest sie als vormultipliziert: halbtransparente Kanten werden zu hell (QTBUG-152458).
+# Qt before 6.12 sends window icons on Wayland (xdg-toplevel-icon) with non-premultiplied alpha,
+# the compositor reads them as premultiplied: semi-transparent edges become too bright (QTBUG-152458).
 ICON_ALPHA_FIXED_IN = (6, 12)
 
 
 def app_icon(compensate_alpha: bool = False) -> QIcon:
-    """Programmsymbol: kleine Größen aus der vereinfachten Fassung, große aus der detaillierten.
+    """Application icon: small sizes from the simplified version, large ones from the detailed one.
 
-    ``compensate_alpha``: Farbwerte vorab mit Alpha multiplizieren (Ausgleich für QTBUG-152458).
+    ``compensate_alpha``: premultiply color values with alpha beforehand (workaround for QTBUG-152458).
     """
     from PySide6.QtCore import QSize
     from PySide6.QtGui import QImageReader, QPixmap
@@ -58,9 +58,9 @@ def app_icon(compensate_alpha: bool = False) -> QIcon:
 
 
 def premultiplied_as_straight(image: QImage) -> QImage:
-    """Vormultiplizierte Farbwerte als nicht vormultipliziert ausgeben: Farbe a·C bei Alpha a.
+    """Output premultiplied color values as non-premultiplied: color a·C at alpha a.
 
-    Liest der Empfänger die Daten fälschlich als vormultipliziert, ergibt sich genau das richtige Bild.
+    If the receiver wrongly reads the data as premultiplied, the result is exactly the right image.
     """
     result = image.convertToFormat(QImage.Format.Format_ARGB32_Premultiplied)
     result.reinterpretAsFormat(QImage.Format.Format_ARGB32)
@@ -68,12 +68,12 @@ def premultiplied_as_straight(image: QImage) -> QImage:
 
 
 def needs_icon_alpha_workaround(platform: str, qt_version: tuple[int, ...]) -> bool:
-    """Fenstersymbol ausgleichen? Nur Wayland, nur Qt-Versionen mit QTBUG-152458."""
+    """Compensate the window icon? Only Wayland, only Qt versions with QTBUG-152458."""
     return platform.startswith("wayland") and tuple(qt_version[:2]) < ICON_ALPHA_FIXED_IN
 
 
 def window_icon(app: QApplication) -> QIcon:
-    """Fenstersymbol für Fensterleiste, Taskleiste und Fensterwechsler."""
+    """Window icon for the title bar, taskbar and window switcher."""
     version = tuple(QLibraryInfo.version().segments())
     return app_icon(compensate_alpha=needs_icon_alpha_workaround(app.platformName(), version))
 
@@ -97,9 +97,9 @@ def _server_name() -> str:
 
 
 def _send_to_running(files: list[str], token: str = "") -> bool:
-    """Übergibt Dateien an eine laufende Instanz; True, wenn es eine gibt.
+    """Hands files to a running instance; True if there is one.
 
-    ``token``: Aktivierungs-Token dieses Starts (Wayland), damit die laufende Instanz ihr Fenster nach vorn holen darf.
+    ``token``: activation token of this launch (Wayland), so the running instance may raise its window.
     """
     sock = QLocalSocket()
     sock.connectToServer(_server_name())
@@ -126,9 +126,9 @@ class Tray(QObject):
         super().__init__(app)
         self.bridge = bridge
         self.window = window
-        self.icon = QSystemTrayIcon(app_icon(), app)  # Tray läuft über D-Bus, ohne den Wayland-Fehler
+        self.icon = QSystemTrayIcon(app_icon(), app)  # tray runs over D-Bus, avoiding the Wayland bug
         self.icon.setToolTip(APP_NAME)
-        # Benachrichtigungen direkt an den Desktop: gehen auch ohne Tray (reines GNOME)
+        # notifications straight to the desktop: also work without a tray (plain GNOME)
         self.notifier = DesktopNotifier(APP_ID if QIcon.hasThemeIcon(APP_ID) else ICON_LARGE.as_uri(), self)
         self.notifier.activated.connect(self.show_window)
         menu = QMenu()
@@ -150,7 +150,7 @@ class Tray(QObject):
     @Slot()
     @Slot(str)
     def show_window(self, token: str = "") -> None:
-        if token:  # Wayland: Qt übergibt das Token beim nächsten requestActivate an den Compositor
+        if token:  # Wayland: Qt passes the token to the compositor on the next requestActivate
             os.environ["XDG_ACTIVATION_TOKEN"] = token
         self.window.show()
         self.window.raise_()
@@ -179,14 +179,14 @@ class Tray(QObject):
         self.icon.setToolTip(tip)
 
     def _notify(self, level: str, text: str) -> None:
-        # Desktop-Benachrichtigung nur, wenn das Fenster nicht im Vordergrund ist
+        # desktop notification only if the window is not in the foreground
         if self.window.isActive() or level not in ("success", "error", "warning"):
             return
         if self.notifier.notify(level, APP_NAME, text, _("Show Window")):
             return
         icon = {"success": QSystemTrayIcon.MessageIcon.Information, "warning": QSystemTrayIcon.MessageIcon.Warning,
                 "error": QSystemTrayIcon.MessageIcon.Critical}[level]
-        if self.icon.isVisible():  # ohne Benachrichtigungsdienst über das Tray-Symbol
+        if self.icon.isVisible():  # without a notification service, via the tray icon
             self.icon.showMessage(APP_NAME, text, icon, 8000)
 
 
@@ -199,12 +199,12 @@ def main(argv: list[str] | None = None) -> int:
     files = [str(Path(f).resolve()) if not f.startswith(("http://", "https://")) else f for f in args.files]
 
     _setup_logging(args.debug)
-    # vor dem Start von Qt sichern: Qt verbraucht das Token beim ersten Fenster
+    # save before starting Qt: Qt consumes the token on the first window
     startup_token = os.environ.get("XDG_ACTIVATION_TOKEN", "")
     _choose_style()
     settings = load_settings()
-    prepare_environment(settings.language)  # vor der QApplication: KDE-Bibliotheken lesen LANGUAGE
-    # QtWebEngine (Login-Fenster) muss vor der QApplication geladen werden
+    prepare_environment(settings.language)  # before the QApplication: KDE libraries read LANGUAGE
+    # QtWebEngine (login window) must be loaded before the QApplication
     from PySide6.QtCore import QCoreApplication, Qt
 
     QCoreApplication.setAttribute(Qt.ApplicationAttribute.AA_ShareOpenGLContexts)
@@ -220,7 +220,7 @@ def main(argv: list[str] | None = None) -> int:
     app.setQuitOnLastWindowClosed(False)
     if not QIcon.themeName():
         QIcon.setThemeName("breeze")
-    desktop = DesktopIntegration(app)  # außerhalb von Plasma: eigene Farben, folgt Hell/Dunkel
+    desktop = DesktopIntegration(app)  # outside Plasma: own colors, follows light/dark
     app.setWindowIcon(window_icon(app))
     translations = Translations()
     translations.apply(settings.language)
@@ -288,14 +288,14 @@ def main(argv: list[str] | None = None) -> int:
     if files:
         bridge.importFiles(files)
 
-    # SIGTERM/SIGINT (Abmelden, kill, Strg+C) sauber beenden, damit die Warteschlange gespeichert wird
+    # shut down cleanly on SIGTERM/SIGINT (logout, kill, Ctrl+C) so the queue gets saved
     import signal
     from PySide6.QtCore import QTimer
 
     for sig in (signal.SIGTERM, signal.SIGINT):
         signal.signal(sig, lambda *args: app.quit())
     tick = QTimer()
-    tick.timeout.connect(lambda: None)  # gibt Python regelmäßig die Kontrolle für Signale
+    tick.timeout.connect(lambda: None)  # regularly gives Python control for signals
     tick.start(300)
 
     rc = app.exec()
@@ -304,8 +304,8 @@ def main(argv: list[str] | None = None) -> int:
     tray.icon.hide()
     tray.notifier.close()
     desktop.close()
-    # Oberfläche vor der Brücke abbauen, sonst werten Bindungen ein totes `hydra` aus. Sofort löschen:
-    # deleteLater greift ohne laufende Ereignisschleife nicht mehr.
+    # tear down the UI before the bridge, otherwise bindings evaluate a dead `hydra`. Delete immediately:
+    # deleteLater no longer takes effect without a running event loop.
     del window
     delete_now(qml)
     del qml
