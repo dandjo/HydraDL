@@ -31,14 +31,17 @@ Kirigami.ApplicationWindow {
     }
     function editPackage(packageId) {
         packageDialog.load(packageId)
+        packageDialog.returnFocus = root.activeFocusItem
         packageDialog.open()
     }
-    function confirmRemove(stage, ids) {
+    // focusItem: gets the focus back after the dialog (default: what has it now)
+    function confirmRemove(stage, ids, focusItem) {
         if (!ids || ids.length === 0)
             return
         removeDialog.stage = stage
         removeDialog.itemIds = ids
         removeDialog.offerDelete = hydra.hasFinished(stage, ids)
+        removeDialog.returnFocus = focusItem ?? root.activeFocusItem
         removeDialog.open()
     }
     function pasteLinks() {

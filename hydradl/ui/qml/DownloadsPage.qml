@@ -67,6 +67,7 @@ Kirigami.Page {
             if (ids.length)
                 contextMenu.popup()
         }
+        onRemoveRequested: ids => applicationWindow().confirmRemove("queue", ids, view.listItem)
         onItemActivated: (itemId, kind) => {
             if (kind === "package")
                 applicationWindow().editPackage(itemId)
@@ -90,6 +91,20 @@ Kirigami.Page {
     QQC2.Menu {
         id: contextMenu
         readonly property string firstPackage: hydra.downloads.packageIdsFor(page.menuIds)[0] ?? ""
+        // Qt hands out the focus only when the menu has closed: actions that open a dialog run
+        // afterwards via later(), so the dialog keeps the focus; otherwise the list gets it back
+        property var afterClose: null
+        function later(action) {
+            afterClose = action
+            close()
+        }
+        onClosed: {
+            view.listItem.forceActiveFocus()
+            const action = afterClose
+            afterClose = null
+            if (action)
+                action()
+        }
 
         QQC2.MenuItem {
             text: qsTr("Start")
@@ -117,7 +132,7 @@ Kirigami.Page {
             text: qsTr("Edit Package (Name, Passwords)…")
             icon.name: "document-edit"
             enabled: contextMenu.firstPackage !== ""
-            onTriggered: applicationWindow().editPackage(contextMenu.firstPackage)
+            onTriggered: contextMenu.later(() => applicationWindow().editPackage(contextMenu.firstPackage))
         }
         QQC2.MenuItem {
             text: qsTr("Open Folder")
@@ -127,9 +142,16 @@ Kirigami.Page {
         }
         QQC2.MenuSeparator {}
         QQC2.MenuItem {
-            text: qsTr("Remove…")
-            icon.name: "edit-delete"
-            onTriggered: applicationWindow().confirmRemove("queue", page.menuIds)
+            // the shortcut is shown in the menu; it only applies while the menu is open,
+            // otherwise the list handles Delete itself (PackageView)
+            action: QQC2.Action {
+                text: qsTr("Remove…")
+                icon.name: "edit-delete"
+                shortcut: StandardKey.Delete
+                enabled: contextMenu.visible
+                onTriggered: contextMenu.later(() => applicationWindow().confirmRemove("queue", page.menuIds,
+                                                                                       view.listItem))
+            }
         }
     }
 

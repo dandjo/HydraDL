@@ -43,6 +43,10 @@ Without installing: `python3 -P -m hydradl [file.dlc …]` in the project folder
    extracted automatically with 7z; passwords come from the container, the package (right-click → Edit
    Package) and the global password list in the settings.
 
+Selecting entries works as in a file manager: click, Ctrl+click and Shift+click, the arrow keys (with Shift to
+extend), Ctrl+A for all. **Del** removes the selected entries; in the downloads list after a confirmation
+(Enter confirms), which can also delete finished files.
+
 Column widths: drag the separator in the column header; the widths are remembered
 (`~/.config/hydradl/ui.json`), menu ⋮ → *Reset column widths* restores the defaults.
 

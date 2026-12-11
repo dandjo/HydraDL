@@ -1,4 +1,6 @@
 // Tree view packages → links with column header, multi-selection and context menu.
+// Selection as in a file manager: click selects a row, Ctrl+click toggles, Shift+click selects a range,
+// arrow keys move the selection (with Shift they extend it), Delete asks to remove the selected rows.
 import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
@@ -21,8 +23,13 @@ ColumnLayout {
     // minimum width per column so the heading stays fully visible
     property var minWidths: []
     property string savedWidths: ""
+    // start row of a Shift+click range
+    property int anchorRow: -1
+    // the list itself, e.g. to give it the focus back after a dialog
+    readonly property Item listItem: tree
 
     signal menuRequested(var itemIds)
+    signal removeRequested(var itemIds)
     signal itemActivated(string itemId, string kind)
 
     spacing: 0
@@ -33,11 +40,40 @@ ColumnLayout {
     function selectRow(row) {
         selection.select(tree.index(row, 0), ItemSelectionModel.ClearAndSelect | ItemSelectionModel.Rows)
         selection.setCurrentIndex(tree.index(row, 0), ItemSelectionModel.NoUpdate)
+        view.anchorRow = row
+    }
+    // A plain click in TableView only moves the current index and clears the selection;
+    // called after that (Qt.callLater), so the click selects like in a file manager.
+    // (TableView itself gives the list the focus on every click.)
+    function clickRow(row, modifiers) {
+        if (row < 0 || row >= tree.rows)
+            return
+        const index = tree.index(row, 0)
+        if (modifiers & Qt.ShiftModifier) {
+            const from = view.anchorRow >= 0 && view.anchorRow < tree.rows ? view.anchorRow : row
+            if (!(modifiers & Qt.ControlModifier))
+                selection.clearSelection()
+            for (let r = Math.min(from, row); r <= Math.max(from, row); ++r)
+                selection.select(tree.index(r, 0), ItemSelectionModel.Select | ItemSelectionModel.Rows)
+            selection.setCurrentIndex(index, ItemSelectionModel.NoUpdate)
+        } else if (modifiers & Qt.ControlModifier) {
+            selection.select(index, ItemSelectionModel.Toggle | ItemSelectionModel.Rows)
+            selection.setCurrentIndex(index, ItemSelectionModel.NoUpdate)
+            view.anchorRow = row
+        } else {
+            selectRow(row)
+        }
+    }
+    // after moving with the keyboard (without Shift) the selection follows the current row
+    function selectCurrentRow() {
+        if (tree.currentRow >= 0 && !selection.hasSelection)
+            selectRow(tree.currentRow)
     }
     function isRowSelected(row) {
         return selection.isSelected(tree.index(row, 0))
     }
     function showMenuAt(row) {
+        tree.forceActiveFocus()
         if (!isRowSelected(row))
             selectRow(row)
         view.menuRequested(selectedIds())
@@ -205,13 +241,20 @@ ColumnLayout {
             onWidthChanged: Qt.callLater(forceLayout)
             rowHeightProvider: () => view.rowHeight
 
+            // Delete belongs to the list, not to a shortcut of the window
+            Keys.onShortcutOverride: event => event.accepted = event.key === Qt.Key_Delete
             Keys.onPressed: event => {
                 if (event.key === Qt.Key_Delete) {
-                    view.menuRequested(view.selectedIds())
+                    const ids = view.selectedIds()
+                    if (ids.length)
+                        view.removeRequested(ids)
                     event.accepted = true
                 } else if (event.key === Qt.Key_A && (event.modifiers & Qt.ControlModifier)) {
                     view.selectAll()
                     event.accepted = true
+                } else if ([Qt.Key_Up, Qt.Key_Down, Qt.Key_PageUp, Qt.Key_PageDown, Qt.Key_Home, Qt.Key_End]
+                           .includes(event.key) && !(event.modifiers & Qt.ShiftModifier)) {
+                    Qt.callLater(view.selectCurrentRow)  // TableView moves the current row first
                 }
             }
 
@@ -260,6 +303,10 @@ ColumnLayout {
                         TapHandler {
                             acceptedButtons: Qt.RightButton
                             onTapped: view.showMenuAt(nameCell.row)
+                        }
+                        TapHandler {
+                            acceptedModifiers: Qt.KeyboardModifierMask
+                            onTapped: Qt.callLater(view.clickRow, nameCell.row, point.modifiers)
                         }
                         onDoubleClicked: view.itemActivated(itemId, kind)
                     }
@@ -362,6 +409,10 @@ ColumnLayout {
         TapHandler {
             acceptedButtons: Qt.RightButton
             onTapped: view.showMenuAt(cell.row)
+        }
+        TapHandler {
+            acceptedModifiers: Qt.KeyboardModifierMask
+            onTapped: Qt.callLater(view.clickRow, cell.row, point.modifiers)
         }
     }
 }

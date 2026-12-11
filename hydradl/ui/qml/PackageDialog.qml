@@ -10,6 +10,8 @@ Kirigami.Dialog {
     property string packageId: ""
     property bool inQueue: false
     property string origFolder: ""
+    // gets the focus back after closing (e.g. the list, so Delete and the arrow keys keep working)
+    property Item returnFocus: null
 
     function load(id) {
         const info = hydra.packageInfo(id)
@@ -28,6 +30,11 @@ Kirigami.Dialog {
     padding: Kirigami.Units.largeSpacing * 2
     standardButtons: QQC2.Dialog.Save | QQC2.Dialog.Cancel
 
+    onClosed: {
+        if (returnFocus)
+            returnFocus.forceActiveFocus()
+        returnFocus = null
+    }
     onAccepted: hydra.updatePackage(packageId, {
         name: nameField.text,
         passwordsText: passwords.text,
