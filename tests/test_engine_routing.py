@@ -74,7 +74,7 @@ def test_route_prefers_own_premium_account(tmp_path, install):
     assert isinstance(route, _Route) and route.plugin is fake and route.via == "FakeDebrid"
     assert route.url == RG  # canonical form to the multi-hoster
 
-    own = store.add("rapidgator.net", {"username": "ich@example.org"}, {"password": "p"})
+    own = store.add("rapidgator.net", {"username": "me@example.org"}, {"password": "p"})
     assert eng._route(link).plugin.name == "rapidgator.net"  # unchecked own account first
     own.valid, own.premium = True, False
     assert eng._route(link).plugin is fake  # free account: prefer the multi-hoster

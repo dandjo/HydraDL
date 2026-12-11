@@ -103,12 +103,12 @@ def message(key: str) -> str:
 
 store = AccountStore(profile / "accounts.json", use_keyring=False)
 for hoster, fields, state in (
-        ("ddownload.com", {"username": "ich@example.org"},
+        ("ddownload.com", {"username": "me@example.org"},
          dict(valid=True, premium=True, expires=now + 40 * 86400, traffic_left=180 * 1024 ** 3)),
         ("real-debrid.com", {"username": "rduser"}, dict(valid=True, premium=True, expires=now + 12 * 86400)),
-        ("rapidgator.net", {"username": "ich@example.org"},
+        ("rapidgator.net", {"username": "me@example.org"},
          dict(valid=False)),
-        ("1fichier.com", {"username": "ich@example.org"}, dict(valid=True, premium=True, enabled=False))):
+        ("1fichier.com", {"username": "me@example.org"}, dict(valid=True, premium=True, enabled=False))):
     acc = store.add(hoster, fields, {"x": "y"})
     for key, value in state.items():
         setattr(acc, key, value)
